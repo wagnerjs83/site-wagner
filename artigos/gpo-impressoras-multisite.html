@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mapeamento automático de impressoras por GPO em dezenas de sites — Wagner Silva TI</title>
-  <meta name="description" content="Como eliminar o mapeamento manual de impressoras em ambientes multisite usando Group Policy Preferences, Item-Level Targeting e padrão de nomes de computador.">
+  <title>Mapeamento automático de impressoras por GPO — Wagner Silva TI</title>
+  <meta name="description" content="Como usar Group Policy Preferences para que cada computador receba as impressoras certas automaticamente, sem mapear uma por uma.">
   <meta property="og:type" content="article">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
@@ -31,73 +31,61 @@
   <div class="article-hero">
     <div class="container">
       <div class="crumbs"><a href="index.html">artigos</a> / group-policy</div>
-      <h1>Mapeamento automático de impressoras por GPO em dezenas de sites</h1>
-      <p class="dek">Trocar uma estação e ter que mapear impressora na mão, site por site, é retrabalho que não deveria existir. Com um padrão de nomes e Group Policy Preferences, a impressora certa aparece sozinha.</p>
-      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">7 min de leitura</span></div>
+      <h1>Mapeamento automático de impressoras por GPO</h1>
+      <p class="dek">Mapear impressora na mão em cada computador dá trabalho e gera chamado toda vez que uma máquina é trocada. Com uma GPO, a impressora certa aparece sozinha no logon.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">5 min de leitura</span></div>
     </div>
   </div>
 
   <div class="container article-layout">
     <article class="prose">
       <h2 id="problema">O problema</h2>
-      <p>Em um ambiente com mais de 40 unidades, cada estação tinha impressoras mapeadas manualmente, e o sistema da empresa guardava qual impressora cada máquina deveria usar. Toda troca de computador virava um chamado: mapear de novo, acertar a padrão, ajustar o cadastro no sistema.</p>
-      <p>A solução teve duas partes: <strong>tornar o cadastro independente da máquina física</strong>, usando o nome do computador como chave, e <strong>deixar a GPO decidir</strong> quais impressoras cada estação recebe.</p>
+      <p>Em empresas com várias unidades, é comum cada computador ter as impressoras configuradas manualmente. Quando a máquina é trocada ou formatada, alguém precisa mapear tudo de novo.</p>
+      <p>Com as <strong>Preferências de Política de Grupo</strong> (Group Policy Preferences), dá para deixar isso automático: a GPO entrega as impressoras certas para cada usuário ou computador.</p>
 
-      <h2 id="padrao">1. Padrão de nomes: a base de tudo</h2>
-      <p>Sem padrão de nomes, nenhuma automação se sustenta. Um formato simples que carrega a informação necessária:</p>
-<pre data-lang="texto"><code>&lt;SITE&gt;-&lt;SETOR&gt;-&lt;NN&gt;
-CTB01-RECEP-03     <span class="c"># Curitiba, unidade 01, recepção, estação 03</span>
-LDA02-COLETA-01    <span class="c"># Londrina, unidade 02, coleta, estação 01</span></code></pre>
-      <p>Do lado da aplicação, o cadastro passa a usar o nome da estação, lido da variável <code>%COMPUTERNAME%</code>, em vez de um identificador fixo do equipamento. Quando a máquina é trocada, a nova recebe o mesmo nome e herda tudo.</p>
+      <h2 id="padrao">1. Tenha um padrão de nomes</h2>
+      <p>Um padrão de nomes de computador ajuda a saber de onde cada máquina é e facilita direcionar as impressoras. Um exemplo simples:</p>
+<pre data-lang="texto"><code>&lt;UNIDADE&gt;-&lt;SETOR&gt;-&lt;NUMERO&gt;
+FIL01-RECEP-03    <span class="c"># filial 01, recepção, computador 03</span></code></pre>
+      <p>Quando um computador é trocado, o novo recebe o mesmo nome e continua recebendo as mesmas impressoras.</p>
 
-      <h2 id="gpp">2. Group Policy Preferences: impressoras compartilhadas</h2>
-      <p>No GPMC, crie uma GPO de usuário vinculada à OU de usuários das unidades:</p>
+      <h2 id="gpp">2. Crie a GPO de impressoras</h2>
+      <p>No console de Gerenciamento de Política de Grupo (GPMC), crie uma GPO e ligue à OU dos usuários. Depois, edite a GPO:</p>
 <pre data-lang="texto"><code>Configuração do Usuário
  └ Preferências
     └ Configurações do Painel de Controle
        └ Impressoras
           └ Novo → Impressora Compartilhada
-             Ação:  Atualizar
-             Caminho: \\PRINT-CTB01\CTB01-RECEP-LASER
+             Ação:    Atualizar
+             Caminho: \\SERVIDOR-IMPRESSAO\RECEPCAO
              [x] Definir esta impressora como padrão</code></pre>
-      <p>Use a ação <strong>Atualizar</strong> (e não Criar): ela cria se não existir e corrige se alguém alterou, sem duplicar.</p>
+      <p>Use a ação <strong>Atualizar</strong>: ela cria a impressora se ela não existir e corrige se alguém tiver mudado alguma coisa, sem duplicar.</p>
 
-      <h2 id="ilt">3. Item-Level Targeting: a impressora certa para a máquina certa</h2>
-      <p>Uma única GPO pode conter as impressoras de todas as unidades. O que decide quem recebe cada uma é o <strong>Item-Level Targeting</strong> (aba <em>Comum</em> → <em>Direcionamento em nível de item</em>). Os alvos mais úteis em ambiente multisite:</p>
-      <table>
-        <thead><tr><th>Alvo</th><th>Quando usar</th></tr></thead>
-        <tbody>
-          <tr><td><strong>Nome do computador</strong></td><td>Impressora específica de uma estação, como a de etiquetas do balcão</td></tr>
-          <tr><td><strong>Site</strong> (site do AD)</td><td>Todas as impressoras comuns de uma unidade</td></tr>
-          <tr><td><strong>Grupo de segurança</strong></td><td>Impressora de um setor que existe em várias unidades</td></tr>
-          <tr><td><strong>Intervalo de endereços IP</strong></td><td>Quando os sites do AD não estão bem definidos</td></tr>
-        </tbody>
-      </table>
-      <div class="callout"><b>// por que o site do AD é o melhor alvo</b><p>Ele segue a máquina. O notebook que vai de uma unidade para outra recebe as impressoras de onde está, sem nenhuma intervenção. Isso exige sub-redes corretamente associadas aos sites em <em>Sites e Serviços do AD</em>.</p></div>
-
-      <h2 id="drivers">4. Drivers: o detalhe pós-PrintNightmare</h2>
-      <p>Desde as atualizações de agosto de 2021 (KB5005652), por padrão apenas administradores podem instalar drivers de impressora via Point and Print. Na prática, o mapeamento por GPO "funciona" mas a impressora não aparece para o usuário.</p>
+      <h2 id="filtro">3. Escolha quem recebe cada impressora</h2>
+      <p>Na mesma GPO você pode cadastrar várias impressoras e escolher quem recebe cada uma. Isso fica na aba <em>Comum</em> da impressora, em <em>Direcionamento em nível de item</em>. As opções mais simples:</p>
       <ul>
-        <li>Prefira drivers <strong>empacotados (packaged)</strong> e de tipo 4 no servidor de impressão.</li>
-        <li>Pré-instale os drivers nas estações pela imagem ou pela ferramenta de distribuição de software (SCCM, por exemplo).</li>
-        <li>Restrinja o Point and Print a servidores aprovados, sem desligar a proteção.</li>
+        <li><strong>Grupo de segurança</strong>: crie um grupo, por exemplo <code>Impressora-Recepcao</code>, e coloque nele os usuários que devem receber a impressora.</li>
+        <li><strong>Nome do computador</strong>: útil para uma impressora que só uma máquina usa, como a de etiquetas do balcão.</li>
       </ul>
-<pre data-lang="powershell"><code># Conferir se o driver já está presente na estação
-Get-PrinterDriver | Select-Object Name, MajorVersion, IsPackageAware</code></pre>
 
-      <h2 id="validar">5. Validar e diagnosticar</h2>
+      <h2 id="drivers">4. Se a impressora não aparecer, confira o driver</h2>
+      <p>Por segurança, desde 2021 o Windows só deixa administradores instalarem drivers de impressora. Então pode acontecer de a GPO estar certa e mesmo assim a impressora não aparecer para o usuário.</p>
+      <p>A solução mais simples é <strong>instalar o driver da impressora antes</strong> nos computadores, junto com a imagem padrão ou pela ferramenta de distribuição de software da empresa. Para ver os drivers instalados em um computador:</p>
+<pre data-lang="powershell"><code>Get-PrinterDriver | Select-Object Name</code></pre>
+
+      <h2 id="validar">5. Teste</h2>
+      <p>Faça logon com um usuário de teste e atualize as políticas:</p>
 <pre data-lang="cmd"><code>gpupdate /force
-gpresult /h C:\Temp\rsop.html
-Get-Printer | Select-Object Name, Type, PortName</code></pre>
-      <p>Quando uma preferência não aplica, o motivo aparece no <em>Visualizador de Eventos</em>, em <em>Logs de Aplicativos e Serviços → Microsoft → Windows → GroupPolicy</em>. Para mais detalhe, habilite o log de rastreamento das preferências de impressora em <em>Configuração do Computador → Políticas → Modelos Administrativos → Sistema → Política de Grupo → Registro em log e rastreamento</em>.</p>
+gpresult /r</code></pre>
+      <p>O <code>gpresult /r</code> mostra se a GPO foi aplicada ao usuário. Se a GPO aparece e a impressora não, volte ao passo 4 e confira o driver.</p>
 
-      <div class="callout ok"><b>// resultado</b><p>Qualquer computador, em qualquer unidade, recebe as impressoras corretas no logon. A troca de máquina deixou de gerar chamado, e um problema antigo de mais de 40 sites deixou de existir.</p></div>
+      <div class="callout ok"><b>// resumo</b><p>Padrão de nomes → GPO com Preferências de impressora → direcionamento por grupo ou computador → driver instalado antes → teste com gpresult.</p></div>
 
       <div class="author-box">
         <span class="avatar">WS</span>
         <div>
           <strong>Wagner Silva</strong>
-          <p>Analista de Infraestrutura Sênior. Propôs e implantou o mapeamento automático de impressoras em um ambiente com mais de 40 sites. <a href="../index.html">Conheça meu trabalho</a>.</p>
+          <p>Analista de infraestrutura sênior, com mais de 20 anos em ambientes Microsoft. <a href="../index.html#sobre">Sobre o autor</a>.</p>
           <div class="author-social"><a class="btn btn-linkedin" href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a><a class="btn btn-youtube" href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a></div>
         </div>
       </div>
@@ -112,10 +100,10 @@ Get-Printer | Select-Object Name, Type, PortName</code></pre>
       <ol>
         <li><a href="#problema">O problema</a></li>
         <li><a href="#padrao">Padrão de nomes</a></li>
-        <li><a href="#gpp">Group Policy Preferences</a></li>
-        <li><a href="#ilt">Item-Level Targeting</a></li>
+        <li><a href="#gpp">GPO de impressoras</a></li>
+        <li><a href="#filtro">Quem recebe</a></li>
         <li><a href="#drivers">Drivers</a></li>
-        <li><a href="#validar">Validar</a></li>
+        <li><a href="#validar">Teste</a></li>
       </ol>
     </aside>
   </div>

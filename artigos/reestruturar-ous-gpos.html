@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Como reestruturar OUs e GPOs sem parar a empresa — Wagner Silva TI</title>
-  <meta name="description" content="Método para redesenhar a estrutura de OUs e GPOs de um Active Directory em produção: inventário, estrutura paralela, migração por departamento e rollback.">
+  <meta name="description" content="Um passo a passo simples para organizar as OUs e GPOs do Active Directory com segurança: backup, estrutura nova, teste e migração aos poucos.">
   <meta property="og:type" content="article">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
@@ -32,112 +32,73 @@
     <div class="container">
       <div class="crumbs"><a href="index.html">artigos</a> / active-directory</div>
       <h1>Como reestruturar OUs e GPOs sem parar a empresa</h1>
-      <p class="dek">Todo AD que cresceu sem padrão chega ao mesmo ponto: OUs que espelham um organograma de dez anos atrás, GPOs duplicadas e ninguém sabe o que cada uma faz. Dá para redesenhar tudo com a empresa funcionando.</p>
-      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">8 min de leitura</span></div>
+      <p class="dek">Com o tempo, o Active Directory acumula OUs sem padrão e GPOs que ninguém sabe para que servem. Dá para organizar tudo sem atrapalhar os usuários, desde que seja feito com calma e em etapas.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">5 min de leitura</span></div>
     </div>
   </div>
 
   <div class="container article-layout">
     <article class="prose">
-      <p>A tentação é criar a estrutura nova e mover tudo em uma noite. O problema é que cada movimentação muda quais GPOs se aplicam a um objeto, e um erro afeta a empresa inteira de uma vez. O método que funciona é o oposto: <strong>estrutura nova em paralelo, migração por departamento e caminho de volta sempre pronto</strong>.</p>
+      <p>OUs (unidades organizacionais) são as "pastas" do Active Directory onde ficam usuários e computadores. As GPOs (políticas de grupo) são ligadas a essas pastas. Por isso, <strong>mover um objeto de OU muda as políticas que ele recebe</strong>. É esse o cuidado principal de qualquer reorganização.</p>
+      <p>A regra é simples: nada de mudar tudo de uma vez. Faça backup, crie a estrutura nova ao lado da antiga, teste e mova aos poucos.</p>
 
-      <h2 id="inventario">1. Inventário: fotografe o estado atual</h2>
-      <p>Antes de desenhar qualquer coisa, registre o que existe. Isso serve de base para o projeto e de seguro para o rollback.</p>
-<pre data-lang="powershell"><code># Backup de todas as GPOs e relatório legível
-New-Item C:\AD-Baseline\GPO -ItemType Directory -Force | Out-Null
-Backup-GPO -All -Path C:\AD-Baseline\GPO
-Get-GPOReport -All -ReportType Html -Path C:\AD-Baseline\gpos.html
+      <h2 id="backup">1. Faça backup das GPOs</h2>
+      <p>Antes de qualquer mudança, guarde uma cópia de todas as GPOs e um relatório do que cada uma faz:</p>
+<pre data-lang="powershell"><code>New-Item C:\Backup-GPO -ItemType Directory -Force
+Backup-GPO -All -Path C:\Backup-GPO
+Get-GPOReport -All -ReportType Html -Path C:\Backup-GPO\relatorio.html</code></pre>
+      <p>Abra o relatório e anote as GPOs que não estão ligadas a nenhuma OU ou que estão vazias. Elas provavelmente não vão para a estrutura nova.</p>
 
-# OUs, vínculos de GPO e herança bloqueada
-Get-ADOrganizationalUnit -Filter * -Properties gPLink, gPOptions |
-  Select-Object DistinguishedName, gPLink, gPOptions |
-  Export-Csv C:\AD-Baseline\ous.csv -NoTypeInformation -Encoding UTF8
-
-# Onde está cada usuário e computador HOJE (base do rollback)
-Get-ADUser -Filter * | Select-Object SamAccountName, DistinguishedName |
-  Export-Csv C:\AD-Baseline\users.csv -NoTypeInformation -Encoding UTF8
-Get-ADComputer -Filter * | Select-Object Name, DistinguishedName |
-  Export-Csv C:\AD-Baseline\computers.csv -NoTypeInformation -Encoding UTF8</code></pre>
-      <p>Com o relatório em mãos, marque as GPOs <strong>sem vínculo</strong>, as <strong>vazias</strong>, as com <strong>configurações conflitantes</strong> e as que dependem de filtro WMI ou de filtragem de segurança. Boa parte delas não vai para a estrutura nova.</p>
-
-      <h2 id="desenho">2. Desenhe para administrar, não para o organograma</h2>
-      <p>OU existe por dois motivos: <strong>aplicar GPO</strong> e <strong>delegar administração</strong>. Se uma OU não serve a nenhum dos dois, ela não precisa existir. Um desenho que costuma resistir ao tempo:</p>
+      <h2 id="desenho">2. Desenhe uma estrutura simples</h2>
+      <p>Uma OU só precisa existir se for usada para <strong>aplicar GPO</strong> ou para <strong>dar permissão</strong> a alguém administrar aquele grupo de objetos. Um modelo simples:</p>
 <pre data-lang="texto"><code>EMPRESA
 ├── Usuarios
 │   ├── Administrativo
-│   ├── Comercial
-│   └── Operacao
+│   └── Comercial
 ├── Computadores
-│   ├── Estacoes
-│   └── Notebooks
 ├── Servidores
-│   ├── Aplicacao
-│   ├── Arquivos
-│   └── Infra
-├── Grupos
-├── Contas-Servico
-└── Admin           <span class="c"># contas privilegiadas, isoladas</span></code></pre>
+└── Grupos</code></pre>
       <ul>
-        <li><strong>Usuários e computadores separados</strong>: GPOs de usuário e de máquina ficam simples, sem precisar de loopback em todo lugar.</li>
-        <li><strong>Servidores fora da OU de estações</strong>: política de estação nunca deve atingir servidor por acidente.</li>
-        <li><strong>Poucos níveis</strong>: três níveis já resolvem quase todos os casos.</li>
-        <li><strong>Evite "Bloquear herança"</strong>: ele resolve um problema hoje e cria três amanhã.</li>
-        <li><strong>GPO por função</strong>, com nome padronizado, por exemplo <code>C-Estacoes-Seguranca</code> e <code>U-Comercial-Mapeamentos</code>.</li>
+        <li><strong>Usuários e computadores em OUs separadas</strong>: fica mais fácil saber qual GPO vale para quem.</li>
+        <li><strong>Servidores separados das estações</strong>: assim uma política feita para estações não atinge um servidor por engano.</li>
+        <li><strong>Poucos níveis</strong>: dois ou três níveis costumam bastar.</li>
+        <li><strong>Nomes claros para as GPOs</strong>, que digam o que elas fazem, por exemplo <code>Estacoes-Seguranca</code> ou <code>Comercial-Mapeamentos</code>.</li>
       </ul>
 
-      <h2 id="paralelo">3. Monte a estrutura nova em paralelo</h2>
-      <p>A estrutura nova nasce ao lado da antiga, vazia. Os objetos só entram nela quando forem migrados.</p>
-<pre data-lang="powershell"><code>$raiz = "OU=EMPRESA,DC=empresa,DC=local"
-New-ADOrganizationalUnit -Name "EMPRESA" -Path "DC=empresa,DC=local" -ProtectedFromAccidentalDeletion $true
-"Usuarios","Computadores","Servidores","Grupos","Contas-Servico","Admin" | ForEach-Object {
-  New-ADOrganizationalUnit -Name $_ -Path $raiz -ProtectedFromAccidentalDeletion $true
-}</code></pre>
-      <p>Crie as GPOs novas, vincule-as às OUs novas e só então teste com objetos piloto: uma conta de teste e uma estação de TI.</p>
-      <div class="callout"><b>// dica</b><p>Use o <strong>Group Policy Modeling</strong> do GPMC para simular o resultado da movimentação de um usuário ou computador antes de movê-lo de verdade.</p></div>
+      <h2 id="nova">3. Crie a estrutura nova ao lado da antiga</h2>
+      <p>Crie as OUs novas sem mexer nas antigas. Pode ser pelo console <em>Usuários e Computadores do Active Directory</em> ou pelo PowerShell:</p>
+<pre data-lang="powershell"><code>New-ADOrganizationalUnit -Name "EMPRESA" -Path "DC=empresa,DC=local"
+New-ADOrganizationalUnit -Name "Usuarios" -Path "OU=EMPRESA,DC=empresa,DC=local"</code></pre>
+      <p>Depois, ligue as GPOs às OUs novas pelo console de Gerenciamento de Política de Grupo (GPMC).</p>
 
-      <h2 id="migracao">4. Migre por departamento</h2>
-      <p>Um departamento por vez, com data combinada e alguém do setor avisado. O roteiro de cada onda:</p>
-      <ol>
-        <li>Exportar a lista de objetos da onda, com o DN atual.</li>
-        <li>Mover os objetos para a OU nova.</li>
-        <li>Validar em uma amostra de máquinas e usuários.</li>
-        <li>Acompanhar o primeiro dia de uso e só então partir para a próxima onda.</li>
-      </ol>
-<pre data-lang="powershell"><code>$onda = Get-ADUser -SearchBase "OU=Vendas,OU=Antiga,DC=empresa,DC=local" -Filter *
-$onda | Select-Object SamAccountName, DistinguishedName |
-  Export-Csv C:\AD-Migracao\onda-comercial.csv -NoTypeInformation -Encoding UTF8
-
-$onda | Move-ADObject -TargetPath "OU=Comercial,OU=Usuarios,OU=EMPRESA,DC=empresa,DC=local"</code></pre>
-      <p>Na estação, a validação é rápida:</p>
+      <h2 id="teste">4. Teste com uma conta e um computador de teste</h2>
+      <p>Mova primeiro um usuário e um computador de teste para a estrutura nova. No computador, atualize as políticas e veja quais foram aplicadas:</p>
 <pre data-lang="cmd"><code>gpupdate /force
-gpresult /r /scope:computer
-gpresult /h C:\Temp\rsop.html</code></pre>
+gpresult /r</code></pre>
+      <p>Se as GPOs certas aparecem e o usuário consegue trabalhar normalmente, a estrutura está pronta para receber os demais.</p>
 
-      <h2 id="rollback">5. Rollback: o plano que você espera não usar</h2>
-      <p>Como cada onda gerou um CSV com o DN original, voltar atrás é um comando:</p>
-<pre data-lang="powershell"><code>Import-Csv C:\AD-Migracao\onda-comercial.csv | ForEach-Object {
-  $destino = ($_.DistinguishedName -split '(?&lt;!\\),', 2)[1]   <span class="c"># OU de origem</span>
-  Get-ADUser $_.SamAccountName | Move-ADObject -TargetPath $destino
-}</code></pre>
-      <p>E, se uma GPO nova der problema, o vínculo pode ser desativado na hora, sem apagar nada. O backup do passo 1 permite restaurar qualquer GPO antiga com <code>Restore-GPO</code>.</p>
+      <h2 id="migracao">5. Mova aos poucos, um setor por vez</h2>
+      <p>Combine uma data com cada setor e mova um de cada vez. Antes de mover, salve a lista de onde cada usuário estava, para conseguir voltar se precisar:</p>
+<pre data-lang="powershell"><code>Get-ADUser -Filter * -SearchBase "OU=Vendas,DC=empresa,DC=local" |
+  Select-Object SamAccountName, DistinguishedName |
+  Export-Csv C:\Backup-GPO\vendas-antes.csv -NoTypeInformation</code></pre>
+      <p>A movimentação pode ser feita arrastando os objetos no console ou com o <code>Move-ADObject</code>. Depois de mover, acompanhe o primeiro dia do setor antes de partir para o próximo.</p>
+      <div class="callout"><b>// se algo der errado</b><p>Mova os objetos de volta para a OU antiga, usando a lista salva. Se o problema for uma GPO nova, desative o vínculo dela no GPMC: isso não apaga nada e pode ser revertido.</p></div>
 
-      <h2 id="fechamento">6. Fechamento: limpar e travar o padrão</h2>
+      <h2 id="limpeza">6. Limpe o que sobrou</h2>
       <ul>
-        <li>Redirecione os contêineres padrão para que objetos novos não caiam em <code>CN=Computers</code> e <code>CN=Users</code>: <code>redircmp</code> e <code>redirusr</code>.</li>
-        <li>Desvincule as GPOs antigas, aguarde um ciclo de validação e só depois exclua.</li>
-        <li>Remova as OUs antigas vazias.</li>
-        <li>Documente a convenção de nomes e a regra de onde cada objeto deve ficar.</li>
+        <li>Desvincule as GPOs antigas e espere alguns dias antes de apagar.</li>
+        <li>Apague as OUs antigas quando estiverem vazias.</li>
+        <li>Anote o padrão em um documento simples, para que todos da equipe sigam a mesma organização.</li>
       </ul>
-<pre data-lang="cmd"><code>redircmp "OU=Estacoes,OU=Computadores,OU=EMPRESA,DC=empresa,DC=local"
-redirusr "OU=Usuarios,OU=EMPRESA,DC=empresa,DC=local"</code></pre>
 
-      <div class="callout ok"><b>// resumo</b><p>Inventário com backup → desenho por função → estrutura paralela → piloto → ondas por departamento com CSV de origem → validação → limpeza. Ninguém percebe a mudança, e é exatamente esse o objetivo.</p></div>
+      <div class="callout ok"><b>// resumo</b><p>Backup das GPOs → estrutura simples → OUs novas ao lado das antigas → teste → um setor por vez → limpeza.</p></div>
 
       <div class="author-box">
         <span class="avatar">WS</span>
         <div>
           <strong>Wagner Silva</strong>
-          <p>Analista de Infraestrutura Sênior. Conduziu a reestruturação de OUs e GPOs de um Active Directory com mais de 40 sites, com as duas estruturas em paralelo e sem parada. <a href="../index.html">Conheça meu trabalho</a>.</p>
+          <p>Analista de infraestrutura sênior, com mais de 20 anos em ambientes Microsoft. <a href="../index.html#sobre">Sobre o autor</a>.</p>
           <div class="author-social"><a class="btn btn-linkedin" href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a><a class="btn btn-youtube" href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a></div>
         </div>
       </div>
@@ -150,12 +111,12 @@ redirusr "OU=Usuarios,OU=EMPRESA,DC=empresa,DC=local"</code></pre>
     <aside class="toc" aria-label="Neste artigo">
       <b>// neste artigo</b>
       <ol>
-        <li><a href="#inventario">Inventário</a></li>
-        <li><a href="#desenho">Desenho</a></li>
-        <li><a href="#paralelo">Estrutura paralela</a></li>
-        <li><a href="#migracao">Migração por departamento</a></li>
-        <li><a href="#rollback">Rollback</a></li>
-        <li><a href="#fechamento">Fechamento</a></li>
+        <li><a href="#backup">Backup das GPOs</a></li>
+        <li><a href="#desenho">Estrutura simples</a></li>
+        <li><a href="#nova">Estrutura nova</a></li>
+        <li><a href="#teste">Teste</a></li>
+        <li><a href="#migracao">Um setor por vez</a></li>
+        <li><a href="#limpeza">Limpeza</a></li>
       </ol>
     </aside>
   </div>

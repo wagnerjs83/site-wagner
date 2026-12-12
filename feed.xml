@@ -17,14 +17,14 @@
       <title>Como reestruturar OUs e GPOs sem parar a empresa</title>
       <link>https://wagnersilva1.duckdns.org/artigos/reestruturar-ous-gpos.html</link>
       <guid isPermaLink="true">https://wagnersilva1.duckdns.org/artigos/reestruturar-ous-gpos.html</guid>
-      <description>Método para redesenhar a estrutura de OUs e GPOs de um Active Directory em produção: inventário, estrutura paralela, migração por departamento e rollback.</description>
+      <description>Um passo a passo simples para organizar as OUs e GPOs do Active Directory com segurança: backup, estrutura nova, teste e migração aos poucos.</description>
       <pubDate>Sat, 12 Dec 2026 12:00:00 -0300</pubDate>
     </item>
     <item>
-      <title>Mapeamento automático de impressoras por GPO em dezenas de sites</title>
+      <title>Mapeamento automático de impressoras por GPO</title>
       <link>https://wagnersilva1.duckdns.org/artigos/gpo-impressoras-multisite.html</link>
       <guid isPermaLink="true">https://wagnersilva1.duckdns.org/artigos/gpo-impressoras-multisite.html</guid>
-      <description>Como eliminar o mapeamento manual de impressoras em ambientes multisite usando Group Policy Preferences, Item-Level Targeting e padrão de nomes de computador.</description>
+      <description>Como usar Group Policy Preferences para que cada computador receba as impressoras certas automaticamente, sem mapear uma por uma.</description>
       <pubDate>Sat, 12 Dec 2026 12:00:00 -0300</pubDate>
     </item>
   </channel>
