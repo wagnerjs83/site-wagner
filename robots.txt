@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://wagnerjs83.github.io/sitemap.xml
+Sitemap: https://wagnersilva1.duckdns.org/sitemap.xml
