@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Wagner Silva — Active Directory e infraestrutura Windows na prática</title>
+    <title>Wagner Silva TI</title>
     <link>https://wagnersilva1.duckdns.org/</link>
     <atom:link href="https://wagnersilva1.duckdns.org/feed.xml" rel="self" type="application/rss+xml"/>
     <description>Artigos técnicos sobre Active Directory, Group Policy e Windows Server, escritos a partir de problemas reais.</description>
