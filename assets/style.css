@@ -283,7 +283,7 @@ a.topic:hover { border-color: var(--accent); text-decoration: none; }
 [data-theme="light"] .prose pre code { color: var(--code-text); }
 
 /* ---------- Novos componentes ---------- */
-.theme-toggle { margin-left: 22px; order: 2; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 8px; width: 36px; height: 36px; font-size: 16px; cursor: pointer; }
+.theme-toggle { margin-left: 8px; order: 2; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 8px; width: 36px; height: 36px; font-size: 16px; cursor: pointer; }
 .theme-toggle:hover { border-color: var(--accent); }
 .nav .nav-links { order: 1; margin-left: auto; }
 .nav .nav-toggle { order: 3; margin-left: 10px; }
@@ -323,7 +323,7 @@ a.topic:hover { border-color: var(--accent); text-decoration: none; }
   .hero-grid, .contact, .featured { grid-template-columns: 1fr; }
   .skills, .posts, .certs { grid-template-columns: 1fr 1fr; }
   .stats { grid-template-columns: 1fr 1fr; }
-  .article-layout { grid-template-columns: 1fr; }
+  .article-layout { grid-template-columns: minmax(0, 1fr); }
   .toc { display: none; }
 }
 @media (max-width: 680px) {
@@ -344,3 +344,21 @@ a.topic:hover { border-color: var(--accent); text-decoration: none; }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+/* Redes sociais */
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn-linkedin, .btn-youtube { color: #fff; border-color: transparent; gap: 8px; }
+.btn-linkedin { background: #0a66c2; }
+.btn-linkedin:hover { background: #004182; border-color: transparent; color: #fff; }
+.btn-youtube { background: #ff0000; }
+.btn-youtube:hover { background: #cc0000; border-color: transparent; color: #fff; }
+.social { order: 2; margin-left: 22px; display: flex; gap: 8px; }
+.social-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+.social-btn svg { width: 18px; height: 18px; }
+.social-btn.li { color: #0a66c2; }
+.social-btn.yt { color: #ff0000; }
+[data-theme="dark"] .social-btn.li { color: #4c9be8; }
+.social-btn:hover { border-color: currentColor; text-decoration: none; }
+.author-social { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.author-social .btn { padding: 7px 12px; font-size: 14px; }
+@media (max-width: 680px) { .social { margin-left: auto; } .theme-toggle { margin-left: 8px; } }
