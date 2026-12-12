@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapeamento automático de impressoras por GPO em dezenas de sites — Wagner Silva</title>
+  <meta name="description" content="Como eliminar o mapeamento manual de impressoras em ambientes multisite usando Group Policy Preferences, Item-Level Targeting e padrão de nomes de computador.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="index.html" aria-current="page">Artigos</a></li>
+      <li><a href="../scripts/index.html">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">artigos</a> / group-policy</div>
+      <h1>Mapeamento automático de impressoras por GPO em dezenas de sites</h1>
+      <p class="dek">Trocar uma estação e ter que mapear impressora na mão, site por site, é retrabalho que não deveria existir. Com um padrão de nomes e Group Policy Preferences, a impressora certa aparece sozinha.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">7 min de leitura</span></div>
+    </div>
+  </div>
+
+  <div class="container article-layout">
+    <article class="prose">
+      <h2 id="problema">O problema</h2>
+      <p>Em um ambiente com mais de 40 unidades, cada estação tinha impressoras mapeadas manualmente, e o sistema da empresa guardava qual impressora cada máquina deveria usar. Toda troca de computador virava um chamado: mapear de novo, acertar a padrão, ajustar o cadastro no sistema.</p>
+      <p>A solução teve duas partes: <strong>tornar o cadastro independente da máquina física</strong>, usando o nome do computador como chave, e <strong>deixar a GPO decidir</strong> quais impressoras cada estação recebe.</p>
+
+      <h2 id="padrao">1. Padrão de nomes: a base de tudo</h2>
+      <p>Sem padrão de nomes, nenhuma automação se sustenta. Um formato simples que carrega a informação necessária:</p>
+<pre data-lang="texto"><code>&lt;SITE&gt;-&lt;SETOR&gt;-&lt;NN&gt;
+CTB01-RECEP-03     <span class="c"># Curitiba, unidade 01, recepção, estação 03</span>
+LDA02-COLETA-01    <span class="c"># Londrina, unidade 02, coleta, estação 01</span></code></pre>
+      <p>Do lado da aplicação, o cadastro passa a usar o nome da estação, lido da variável <code>%COMPUTERNAME%</code>, em vez de um identificador fixo do equipamento. Quando a máquina é trocada, a nova recebe o mesmo nome e herda tudo.</p>
+
+      <h2 id="gpp">2. Group Policy Preferences: impressoras compartilhadas</h2>
+      <p>No GPMC, crie uma GPO de usuário vinculada à OU de usuários das unidades:</p>
+<pre data-lang="texto"><code>Configuração do Usuário
+ └ Preferências
+    └ Configurações do Painel de Controle
+       └ Impressoras
+          └ Novo → Impressora Compartilhada
+             Ação:  Atualizar
+             Caminho: \\PRINT-CTB01\CTB01-RECEP-LASER
+             [x] Definir esta impressora como padrão</code></pre>
+      <p>Use a ação <strong>Atualizar</strong> (e não Criar): ela cria se não existir e corrige se alguém alterou, sem duplicar.</p>
+
+      <h2 id="ilt">3. Item-Level Targeting: a impressora certa para a máquina certa</h2>
+      <p>Uma única GPO pode conter as impressoras de todas as unidades. O que decide quem recebe cada uma é o <strong>Item-Level Targeting</strong> (aba <em>Comum</em> → <em>Direcionamento em nível de item</em>). Os alvos mais úteis em ambiente multisite:</p>
+      <table>
+        <thead><tr><th>Alvo</th><th>Quando usar</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Nome do computador</strong></td><td>Impressora específica de uma estação, como a de etiquetas do balcão</td></tr>
+          <tr><td><strong>Site</strong> (site do AD)</td><td>Todas as impressoras comuns de uma unidade</td></tr>
+          <tr><td><strong>Grupo de segurança</strong></td><td>Impressora de um setor que existe em várias unidades</td></tr>
+          <tr><td><strong>Intervalo de endereços IP</strong></td><td>Quando os sites do AD não estão bem definidos</td></tr>
+        </tbody>
+      </table>
+      <div class="callout"><b>// por que o site do AD é o melhor alvo</b><p>Ele segue a máquina. O notebook que vai de uma unidade para outra recebe as impressoras de onde está, sem nenhuma intervenção. Isso exige sub-redes corretamente associadas aos sites em <em>Sites e Serviços do AD</em>.</p></div>
+
+      <h2 id="drivers">4. Drivers: o detalhe pós-PrintNightmare</h2>
+      <p>Desde as atualizações de agosto de 2021 (KB5005652), por padrão apenas administradores podem instalar drivers de impressora via Point and Print. Na prática, o mapeamento por GPO "funciona" mas a impressora não aparece para o usuário.</p>
+      <ul>
+        <li>Prefira drivers <strong>empacotados (packaged)</strong> e de tipo 4 no servidor de impressão.</li>
+        <li>Pré-instale os drivers nas estações pela imagem ou pela ferramenta de distribuição de software (SCCM, por exemplo).</li>
+        <li>Restrinja o Point and Print a servidores aprovados, sem desligar a proteção.</li>
+      </ul>
+<pre data-lang="powershell"><code># Conferir se o driver já está presente na estação
+Get-PrinterDriver | Select-Object Name, MajorVersion, IsPackageAware</code></pre>
+
+      <h2 id="validar">5. Validar e diagnosticar</h2>
+<pre data-lang="cmd"><code>gpupdate /force
+gpresult /h C:\Temp\rsop.html
+Get-Printer | Select-Object Name, Type, PortName</code></pre>
+      <p>Quando uma preferência não aplica, o motivo aparece no <em>Visualizador de Eventos</em>, em <em>Logs de Aplicativos e Serviços → Microsoft → Windows → GroupPolicy</em>. Para mais detalhe, habilite o log de rastreamento das preferências de impressora em <em>Configuração do Computador → Políticas → Modelos Administrativos → Sistema → Política de Grupo → Registro em log e rastreamento</em>.</p>
+
+      <div class="callout ok"><b>// resultado</b><p>Qualquer computador, em qualquer unidade, recebe as impressoras corretas no logon. A troca de máquina deixou de gerar chamado, e um problema antigo de mais de 40 sites deixou de existir.</p></div>
+
+      <div class="author-box">
+        <span class="avatar">WS</span>
+        <div>
+          <strong>Wagner Silva</strong>
+          <p>Analista de Infraestrutura Sênior. Propôs e implantou o mapeamento automático de impressoras em um ambiente com mais de 40 sites. <a href="../index.html">Conheça meu trabalho</a>.</p>
+        </div>
+      </div>
+      <div class="article-nav">
+        <a href="reestruturar-ous-gpos.html">← Reestruturar OUs e GPOs</a>
+        <a href="index.html">Todos os artigos →</a>
+      </div>
+    </article>
+
+    <aside class="toc" aria-label="Neste artigo">
+      <b>// neste artigo</b>
+      <ol>
+        <li><a href="#problema">O problema</a></li>
+        <li><a href="#padrao">Padrão de nomes</a></li>
+        <li><a href="#gpp">Group Policy Preferences</a></li>
+        <li><a href="#ilt">Item-Level Targeting</a></li>
+        <li><a href="#drivers">Drivers</a></li>
+        <li><a href="#validar">Validar</a></li>
+      </ol>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="index.html">Artigos</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Artigos técnicos — Wagner Silva | Active Directory e infraestrutura Microsoft</title>
+  <meta name="description" content="Artigos técnicos sobre Active Directory, Group Policy, Windows Server, patches, vulnerabilidades e virtualização, escritos a partir de projetos reais.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="index.html" aria-current="page">Artigos</a></li>
+      <li><a href="../scripts/index.html">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="../index.html">início</a> / artigos</div>
+      <h1>Artigos técnicos</h1>
+      <p class="dek">Lições de campo sobre Active Directory e infraestrutura Microsoft. Cada artigo nasce de um problema real resolvido em produção.</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="container">
+      <label class="skip" for="busca">Buscar artigos</label>
+      <input class="search" id="busca" type="search" placeholder="Buscar: repadmin, GPO, impressora..." autocomplete="off">
+      <div class="filters" role="group" aria-label="Filtrar por tema">
+        <button type="button" data-tag="all" aria-pressed="true">todos</button>
+        <button type="button" data-tag="ad" aria-pressed="false">active-directory</button>
+        <button type="button" data-tag="gpo" aria-pressed="false">group-policy</button>
+        <button type="button" data-tag="troubleshooting" aria-pressed="false">troubleshooting</button>
+      </div>
+
+      <div class="posts">
+        <a class="post-card" href="replicacao-active-directory.html" data-tags="ad troubleshooting">
+          <div class="meta">9 min de leitura</div>
+          <h3>Replicação do AD quebrada: como diagnosticar antes de sair reiniciando DCs</h3>
+          <p>repadmin, dcdiag, DNS, horário, canal seguro, SYSVOL e tombstone: o roteiro para achar a causa raiz.</p>
+          <div class="chips"><span class="chip">active-directory</span><span class="chip">troubleshooting</span></div>
+        </a>
+        <a class="post-card" href="reestruturar-ous-gpos.html" data-tags="ad gpo">
+          <div class="meta">8 min de leitura</div>
+          <h3>Como reestruturar OUs e GPOs sem parar a empresa</h3>
+          <p>Inventário, desenho por função, estrutura paralela, migração por departamento e rollback com PowerShell.</p>
+          <div class="chips"><span class="chip">active-directory</span><span class="chip">group-policy</span></div>
+        </a>
+        <a class="post-card" href="gpo-impressoras-multisite.html" data-tags="gpo">
+          <div class="meta">7 min de leitura</div>
+          <h3>Mapeamento automático de impressoras por GPO em dezenas de sites</h3>
+          <p>Padrão de nomes, Group Policy Preferences, Item-Level Targeting e o detalhe dos drivers pós-PrintNightmare.</p>
+          <div class="chips"><span class="chip">group-policy</span></div>
+        </a>
+      </div>
+      <p class="empty" id="sem-resultado" hidden>Nenhum artigo encontrado. Tente outro termo.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="../index.html">Início</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>

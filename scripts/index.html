@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scripts PowerShell — Wagner Silva | Ferramentas para Active Directory</title>
+  <meta name="description" content="Scripts PowerShell gratuitos para administração de Active Directory e Windows Server, prontos para baixar.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="../artigos/index.html">Artigos</a></li>
+      <li><a href="index.html" aria-current="page">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="../index.html">início</a> / scripts</div>
+      <h1>Scripts PowerShell</h1>
+      <p class="dek">Ferramentas que acompanham os artigos. Gratuitas, comentadas e somente leitura sempre que possível: baixe, leia o código e teste em laboratório antes de levar para produção.</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="container">
+      <div class="tool">
+        <div>
+          <div class="meta">active-directory · powershell · somente leitura</div>
+          <h3>Get-ADHealthReport.ps1</h3>
+          <p>Relatório de saúde do Active Directory em HTML, com status OK / FALHA / AVISO para cada verificação.</p>
+          <ul>
+            <li>Controladores de domínio e funções FSMO</li>
+            <li>Última replicação e falhas por parceiro</li>
+            <li>dcdiag: Connectivity, Advertising, Services, SysVolCheck, Replications</li>
+            <li>Diferença de horário entre os DCs</li>
+            <li>Estado do SYSVOL (DFSR)</li>
+          </ul>
+          <div class="tool-actions">
+            <a class="btn btn-primary" href="Get-ADHealthReport.ps1" download>Baixar script</a>
+            <a class="btn" href="#codigo">Ver código</a>
+            <a class="btn" href="../artigos/replicacao-active-directory.html">Artigo relacionado</a>
+          </div>
+        </div>
+<pre><span class="t-prompt">PS C:\&gt;</span> .\Get-ADHealthReport.ps1 -Verbose
+
+VERBOSE: Domínio empresa.local: 3 DC(s) encontrados.
+Relatório gerado: C:\Temp\ad-health.html
+<span class="t-key">(1 falha(s) e 0 aviso(s))</span>
+
+<span class="t-dim"># Replicação</span>
+ <span class="t-ok">OK</span>     DC01 → DC02   00:42
+ <span class="t-key">FALHA</span>  DC02 → DC03   14 dias  (1722)
+ <span class="t-ok">OK</span>     DC03 → DC01   01:15</pre>
+      </div>
+
+      <h2 id="codigo" style="margin:56px 0 8px;font-size:24px">Código-fonte</h2>
+      <p class="muted" style="margin:0 0 18px">Execute em uma estação ou servidor com o módulo ActiveDirectory (RSAT): <code class="mono">.\Get-ADHealthReport.ps1 -OutputPath C:\Temp\ad.html</code></p>
+      <div class="code-view"><pre><code>&lt;#
+.SYNOPSIS
+    Relatório de saúde do Active Directory em HTML (somente leitura).
+
+.DESCRIPTION
+    Coleta, para todos os controladores de domínio do domínio atual:
+      - Lista de DCs, site, sistema operacional e detentores das funções FSMO
+      - Última replicação e falhas por parceiro (Get-ADReplicationPartnerMetadata)
+      - Testes essenciais do dcdiag (Connectivity, Advertising, Services,
+        SysVolCheck, Replications)
+      - Diferença de horário de cada DC em relação à máquina que executa o script
+      - Estado da replicação do SYSVOL via DFSR
+    e gera um único arquivo HTML com o resultado.
+
+    O script NÃO altera nada no ambiente.
+
+.PARAMETER OutputPath
+    Caminho do relatório HTML. Padrão: %TEMP%\ad-health-&lt;data&gt;.html
+
+.PARAMETER MaxReplicationAgeHours
+    Idade máxima aceitável da última replicação bem-sucedida. Padrão: 24.
+
+.PARAMETER MaxTimeOffsetSeconds
+    Diferença de horário máxima aceitável. Padrão: 60 (o Kerberos falha a partir de 300).
+
+.EXAMPLE
+    .\Get-ADHealthReport.ps1
+
+.EXAMPLE
+    .\Get-ADHealthReport.ps1 -OutputPath C:\Relatorios\ad.html -MaxReplicationAgeHours 6
+
+.NOTES
+    Autor : Wagner Silva
+    Requer: módulo ActiveDirectory (RSAT), dcdiag e w32tm; executar com conta
+            que tenha leitura no domínio e acesso WMI/CIM aos DCs.
+    Teste em laboratório antes de usar em produção.
+#&gt;
+#Requires -Modules ActiveDirectory
+[CmdletBinding()]
+param(
+    [string]$OutputPath = (Join-Path $env:TEMP (&quot;ad-health-{0:yyyyMMdd-HHmm}.html&quot; -f (Get-Date))),
+    [int]$MaxReplicationAgeHours = 24,
+    [int]$MaxTimeOffsetSeconds = 60
+)
+
+Set-StrictMode -Version Latest
+Import-Module ActiveDirectory
+
+function Get-Status([bool]$Ok) { if ($Ok) { &#x27;OK&#x27; } else { &#x27;FALHA&#x27; } }
+
+$forest = Get-ADForest
+$domain = Get-ADDomain
+$dcs    = @(Get-ADDomainController -Filter * | Sort-Object Site, Name)
+Write-Verbose &quot;Domínio $($domain.DNSRoot): $($dcs.Count) DC(s) encontrados.&quot;
+
+# ---------- 1. Controladores e FSMO ----------
+$fsmo = [ordered]@{
+    &#x27;Schema Master&#x27;         = $forest.SchemaMaster
+    &#x27;Domain Naming Master&#x27;  = $forest.DomainNamingMaster
+    &#x27;PDC Emulator&#x27;          = $domain.PDCEmulator
+    &#x27;RID Master&#x27;            = $domain.RIDMaster
+    &#x27;Infrastructure Master&#x27; = $domain.InfrastructureMaster
+}
+$dcTable = $dcs | Select-Object Name, Site, IPv4Address, OperatingSystem,
+    @{ n = &#x27;GC&#x27;;   e = { $_.IsGlobalCatalog } },
+    @{ n = &#x27;RODC&#x27;; e = { $_.IsReadOnly } }
+
+# ---------- 2. Replicação ----------
+$limit = (Get-Date).AddHours(-$MaxReplicationAgeHours)
+$replication = foreach ($dc in $dcs) {
+    try {
+        Get-ADReplicationPartnerMetadata -Target $dc.HostName -Scope Server -ErrorAction Stop |
+            ForEach-Object {
+                $partner = (($_.Partner -split &#x27;,&#x27;)[1]) -replace &#x27;^CN=&#x27;
+                $ok = ($_.LastReplicationResult -eq 0) -and ($_.LastReplicationSuccess -gt $limit)
+                [pscustomobject]@{
+                    Status          = Get-Status $ok
+                    Servidor        = $dc.Name
+                    Parceiro        = $partner
+                    Particao        = $_.Partition
+                    UltimoSucesso   = $_.LastReplicationSuccess
+                    UltimoResultado = $_.LastReplicationResult
+                    FalhasSeguidas  = $_.ConsecutiveReplicationFailures
+                }
+            }
+    } catch {
+        [pscustomobject]@{
+            Status = &#x27;FALHA&#x27;; Servidor = $dc.Name; Parceiro = &#x27;(sem resposta)&#x27;; Particao = &#x27;&#x27;
+            UltimoSucesso = $null; UltimoResultado = $_.Exception.Message; FalhasSeguidas = $null
+        }
+    }
+}
+
+# ---------- 3. dcdiag ----------
+# Aceita saída em inglês e em português.
+$tests = &#x27;Connectivity&#x27;, &#x27;Advertising&#x27;, &#x27;Services&#x27;, &#x27;SysVolCheck&#x27;, &#x27;Replications&#x27;
+$dcdiag = foreach ($dc in $dcs) {
+    $dcdiagArgs = @(&quot;/s:$($dc.HostName)&quot;) + ($tests | ForEach-Object { &quot;/test:$_&quot; })
+    $out = &amp; dcdiag.exe @dcdiagArgs 2&gt;&amp;1 | Out-String
+    foreach ($t in $tests) {
+        $passed = $out -match &quot;(passed test|passou no teste)\s+$t\b&quot;
+        $failed = $out -match &quot;(failed test|falhou no teste)\s+$t\b&quot;
+        [pscustomobject]@{
+            Status   = if ($failed) { &#x27;FALHA&#x27; } elseif ($passed) { &#x27;OK&#x27; } else { &#x27;AVISO&#x27; }
+            Servidor = $dc.Name
+            Teste    = $t
+        }
+    }
+}
+
+# ---------- 4. Horário ----------
+$time = foreach ($dc in $dcs) {
+    $line = &amp; w32tm.exe /stripchart /computer:$($dc.HostName) /samples:1 /dataonly 2&gt;&amp;1 |
+        Select-String -Pattern &#x27;([+-]\d+[\.,]\d+)s&#x27; | Select-Object -Last 1
+    if ($line) {
+        $raw    = $line.Matches[0].Groups[1].Value -replace &#x27;,&#x27;, &#x27;.&#x27;
+        $offset = [math]::Round([double]::Parse($raw, [Globalization.CultureInfo]::InvariantCulture), 3)
+        [pscustomobject]@{
+            Status            = Get-Status ([math]::Abs($offset) -le $MaxTimeOffsetSeconds)
+            Servidor          = $dc.Name
+            DiferencaSegundos = $offset
+            Referencia        = $env:COMPUTERNAME
+        }
+    } else {
+        [pscustomobject]@{ Status = &#x27;AVISO&#x27;; Servidor = $dc.Name; DiferencaSegundos = $null; Referencia = &#x27;sem resposta&#x27; }
+    }
+}
+
+# ---------- 5. SYSVOL (DFSR) ----------
+$dfsrStates = @{ 0 = &#x27;Não inicializado&#x27;; 1 = &#x27;Inicializado&#x27;; 2 = &#x27;Sincronização inicial&#x27;;
+                 3 = &#x27;Recuperação automática&#x27;; 4 = &#x27;Normal&#x27;; 5 = &#x27;Em erro&#x27; }
+$sysvol = foreach ($dc in $dcs) {
+    try {
+        $info = Get-CimInstance -ComputerName $dc.HostName -Namespace &#x27;root\MicrosoftDFS&#x27; `
+            -ClassName DfsrReplicatedFolderInfo -Filter &quot;ReplicatedFolderName=&#x27;SYSVOL Share&#x27;&quot; -ErrorAction Stop
+        [pscustomobject]@{
+            Status   = Get-Status ($info.State -eq 4)
+            Servidor = $dc.Name
+            Estado   = $dfsrStates[[int]$info.State]
+        }
+    } catch {
+        [pscustomobject]@{ Status = &#x27;AVISO&#x27;; Servidor = $dc.Name; Estado = &quot;Não consultado: $($_.Exception.Message)&quot; }
+    }
+}
+
+# ---------- Relatório HTML ----------
+$all    = @($replication) + @($dcdiag) + @($time) + @($sysvol)
+$falhas = @($all | Where-Object Status -eq &#x27;FALHA&#x27;).Count
+$avisos = @($all | Where-Object Status -eq &#x27;AVISO&#x27;).Count
+$resumo = if ($falhas) { &quot;$falhas falha(s) e $avisos aviso(s)&quot; } elseif ($avisos) { &quot;Sem falhas, $avisos aviso(s)&quot; } else { &#x27;Tudo OK&#x27; }
+$classe = if ($falhas) { &#x27;bad&#x27; } elseif ($avisos) { &#x27;warn&#x27; } else { &#x27;good&#x27; }
+
+function ConvertTo-Section($Title, $Data) {
+    $html = $Data | ConvertTo-Html -Fragment -PreContent &quot;&lt;h2&gt;$Title&lt;/h2&gt;&quot; | Out-String
+    $html -replace &#x27;&lt;td&gt;OK&lt;/td&gt;&#x27;, &#x27;&lt;td class=&quot;ok&quot;&gt;OK&lt;/td&gt;&#x27; `
+          -replace &#x27;&lt;td&gt;FALHA&lt;/td&gt;&#x27;, &#x27;&lt;td class=&quot;bad&quot;&gt;FALHA&lt;/td&gt;&#x27; `
+          -replace &#x27;&lt;td&gt;AVISO&lt;/td&gt;&#x27;, &#x27;&lt;td class=&quot;warn&quot;&gt;AVISO&lt;/td&gt;&#x27;
+}
+
+$css = @&#x27;
+&lt;style&gt;
+body{font-family:Segoe UI,Arial,sans-serif;margin:32px;color:#1b2430;background:#f6f8fa}
+h1{margin:0 0 4px} h2{margin:32px 0 10px;font-size:18px}
+.sub{color:#5b6875;margin-bottom:18px}
+.badge{display:inline-block;padding:8px 14px;border-radius:8px;font-weight:600}
+.badge.good{background:#dafbe1;color:#1a7f37}.badge.warn{background:#fff8c5;color:#7d4e00}.badge.bad{background:#ffebe9;color:#cf222e}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}
+th,td{border:1px solid #d8e0e8;padding:6px 10px;text-align:left}th{background:#eef2f6}
+td.ok{color:#1a7f37;font-weight:600}td.bad{color:#cf222e;font-weight:600}td.warn{color:#9a6700;font-weight:600}
+footer{margin-top:32px;color:#7a8896;font-size:12px}
+&lt;/style&gt;
+&#x27;@
+
+$fsmoHtml = ($fsmo.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Funcao = $_.Key; Servidor = $_.Value } }) |
+    ConvertTo-Html -Fragment -PreContent &#x27;&lt;h2&gt;Funções FSMO&lt;/h2&gt;&#x27; | Out-String
+
+$body = @&quot;
+&lt;h1&gt;Saúde do Active Directory&lt;/h1&gt;
+&lt;div class=&quot;sub&quot;&gt;Domínio &lt;b&gt;$($domain.DNSRoot)&lt;/b&gt; · Floresta $($forest.Name) · Gerado em $(Get-Date -Format &#x27;dd/MM/yyyy HH:mm&#x27;) por $env:USERNAME em $env:COMPUTERNAME&lt;/div&gt;
+&lt;span class=&quot;badge $classe&quot;&gt;$resumo&lt;/span&gt;
+$(ConvertTo-Section &#x27;Controladores de domínio&#x27; $dcTable)
+$fsmoHtml
+$(ConvertTo-Section &quot;Replicação (limite: $MaxReplicationAgeHours h)&quot; $replication)
+$(ConvertTo-Section &#x27;dcdiag&#x27; $dcdiag)
+$(ConvertTo-Section &quot;Horário (limite: $MaxTimeOffsetSeconds s)&quot; $time)
+$(ConvertTo-Section &#x27;SYSVOL (DFSR)&#x27; $sysvol)
+&lt;footer&gt;Get-ADHealthReport.ps1 · somente leitura · Wagner Silva&lt;/footer&gt;
+&quot;@
+
+ConvertTo-Html -Title &quot;Saúde do AD - $($domain.DNSRoot)&quot; -Head $css -Body $body |
+    Out-File -FilePath $OutputPath -Encoding utf8
+
+Write-Host &quot;Relatório gerado: $OutputPath ($resumo)&quot;
+</code></pre></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="../artigos/index.html">Artigos</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>

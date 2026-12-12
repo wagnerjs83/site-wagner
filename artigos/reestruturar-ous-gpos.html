@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Como reestruturar OUs e GPOs sem parar a empresa — Wagner Silva</title>
+  <meta name="description" content="Método para redesenhar a estrutura de OUs e GPOs de um Active Directory em produção: inventário, estrutura paralela, migração por departamento e rollback.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="index.html" aria-current="page">Artigos</a></li>
+      <li><a href="../scripts/index.html">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">artigos</a> / active-directory</div>
+      <h1>Como reestruturar OUs e GPOs sem parar a empresa</h1>
+      <p class="dek">Todo AD que cresceu sem padrão chega ao mesmo ponto: OUs que espelham um organograma de dez anos atrás, GPOs duplicadas e ninguém sabe o que cada uma faz. Dá para redesenhar tudo com a empresa funcionando.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">8 min de leitura</span></div>
+    </div>
+  </div>
+
+  <div class="container article-layout">
+    <article class="prose">
+      <p>A tentação é criar a estrutura nova e mover tudo em uma noite. O problema é que cada movimentação muda quais GPOs se aplicam a um objeto, e um erro afeta a empresa inteira de uma vez. O método que funciona é o oposto: <strong>estrutura nova em paralelo, migração por departamento e caminho de volta sempre pronto</strong>.</p>
+
+      <h2 id="inventario">1. Inventário: fotografe o estado atual</h2>
+      <p>Antes de desenhar qualquer coisa, registre o que existe. Isso serve de base para o projeto e de seguro para o rollback.</p>
+<pre data-lang="powershell"><code># Backup de todas as GPOs e relatório legível
+New-Item C:\AD-Baseline\GPO -ItemType Directory -Force | Out-Null
+Backup-GPO -All -Path C:\AD-Baseline\GPO
+Get-GPOReport -All -ReportType Html -Path C:\AD-Baseline\gpos.html
+
+# OUs, vínculos de GPO e herança bloqueada
+Get-ADOrganizationalUnit -Filter * -Properties gPLink, gPOptions |
+  Select-Object DistinguishedName, gPLink, gPOptions |
+  Export-Csv C:\AD-Baseline\ous.csv -NoTypeInformation -Encoding UTF8
+
+# Onde está cada usuário e computador HOJE (base do rollback)
+Get-ADUser -Filter * | Select-Object SamAccountName, DistinguishedName |
+  Export-Csv C:\AD-Baseline\users.csv -NoTypeInformation -Encoding UTF8
+Get-ADComputer -Filter * | Select-Object Name, DistinguishedName |
+  Export-Csv C:\AD-Baseline\computers.csv -NoTypeInformation -Encoding UTF8</code></pre>
+      <p>Com o relatório em mãos, marque as GPOs <strong>sem vínculo</strong>, as <strong>vazias</strong>, as com <strong>configurações conflitantes</strong> e as que dependem de filtro WMI ou de filtragem de segurança. Boa parte delas não vai para a estrutura nova.</p>
+
+      <h2 id="desenho">2. Desenhe para administrar, não para o organograma</h2>
+      <p>OU existe por dois motivos: <strong>aplicar GPO</strong> e <strong>delegar administração</strong>. Se uma OU não serve a nenhum dos dois, ela não precisa existir. Um desenho que costuma resistir ao tempo:</p>
+<pre data-lang="texto"><code>EMPRESA
+├── Usuarios
+│   ├── Administrativo
+│   ├── Comercial
+│   └── Operacao
+├── Computadores
+│   ├── Estacoes
+│   └── Notebooks
+├── Servidores
+│   ├── Aplicacao
+│   ├── Arquivos
+│   └── Infra
+├── Grupos
+├── Contas-Servico
+└── Admin           <span class="c"># contas privilegiadas, isoladas</span></code></pre>
+      <ul>
+        <li><strong>Usuários e computadores separados</strong>: GPOs de usuário e de máquina ficam simples, sem precisar de loopback em todo lugar.</li>
+        <li><strong>Servidores fora da OU de estações</strong>: política de estação nunca deve atingir servidor por acidente.</li>
+        <li><strong>Poucos níveis</strong>: três níveis já resolvem quase todos os casos.</li>
+        <li><strong>Evite "Bloquear herança"</strong>: ele resolve um problema hoje e cria três amanhã.</li>
+        <li><strong>GPO por função</strong>, com nome padronizado, por exemplo <code>C-Estacoes-Seguranca</code> e <code>U-Comercial-Mapeamentos</code>.</li>
+      </ul>
+
+      <h2 id="paralelo">3. Monte a estrutura nova em paralelo</h2>
+      <p>A estrutura nova nasce ao lado da antiga, vazia. Os objetos só entram nela quando forem migrados.</p>
+<pre data-lang="powershell"><code>$raiz = "OU=EMPRESA,DC=empresa,DC=local"
+New-ADOrganizationalUnit -Name "EMPRESA" -Path "DC=empresa,DC=local" -ProtectedFromAccidentalDeletion $true
+"Usuarios","Computadores","Servidores","Grupos","Contas-Servico","Admin" | ForEach-Object {
+  New-ADOrganizationalUnit -Name $_ -Path $raiz -ProtectedFromAccidentalDeletion $true
+}</code></pre>
+      <p>Crie as GPOs novas, vincule-as às OUs novas e só então teste com objetos piloto: uma conta de teste e uma estação de TI.</p>
+      <div class="callout"><b>// dica</b><p>Use o <strong>Group Policy Modeling</strong> do GPMC para simular o resultado da movimentação de um usuário ou computador antes de movê-lo de verdade.</p></div>
+
+      <h2 id="migracao">4. Migre por departamento</h2>
+      <p>Um departamento por vez, com data combinada e alguém do setor avisado. O roteiro de cada onda:</p>
+      <ol>
+        <li>Exportar a lista de objetos da onda, com o DN atual.</li>
+        <li>Mover os objetos para a OU nova.</li>
+        <li>Validar em uma amostra de máquinas e usuários.</li>
+        <li>Acompanhar o primeiro dia de uso e só então partir para a próxima onda.</li>
+      </ol>
+<pre data-lang="powershell"><code>$onda = Get-ADUser -SearchBase "OU=Vendas,OU=Antiga,DC=empresa,DC=local" -Filter *
+$onda | Select-Object SamAccountName, DistinguishedName |
+  Export-Csv C:\AD-Migracao\onda-comercial.csv -NoTypeInformation -Encoding UTF8
+
+$onda | Move-ADObject -TargetPath "OU=Comercial,OU=Usuarios,OU=EMPRESA,DC=empresa,DC=local"</code></pre>
+      <p>Na estação, a validação é rápida:</p>
+<pre data-lang="cmd"><code>gpupdate /force
+gpresult /r /scope:computer
+gpresult /h C:\Temp\rsop.html</code></pre>
+
+      <h2 id="rollback">5. Rollback: o plano que você espera não usar</h2>
+      <p>Como cada onda gerou um CSV com o DN original, voltar atrás é um comando:</p>
+<pre data-lang="powershell"><code>Import-Csv C:\AD-Migracao\onda-comercial.csv | ForEach-Object {
+  $destino = ($_.DistinguishedName -split '(?&lt;!\\),', 2)[1]   <span class="c"># OU de origem</span>
+  Get-ADUser $_.SamAccountName | Move-ADObject -TargetPath $destino
+}</code></pre>
+      <p>E, se uma GPO nova der problema, o vínculo pode ser desativado na hora, sem apagar nada. O backup do passo 1 permite restaurar qualquer GPO antiga com <code>Restore-GPO</code>.</p>
+
+      <h2 id="fechamento">6. Fechamento: limpar e travar o padrão</h2>
+      <ul>
+        <li>Redirecione os contêineres padrão para que objetos novos não caiam em <code>CN=Computers</code> e <code>CN=Users</code>: <code>redircmp</code> e <code>redirusr</code>.</li>
+        <li>Desvincule as GPOs antigas, aguarde um ciclo de validação e só depois exclua.</li>
+        <li>Remova as OUs antigas vazias.</li>
+        <li>Documente a convenção de nomes e a regra de onde cada objeto deve ficar.</li>
+      </ul>
+<pre data-lang="cmd"><code>redircmp "OU=Estacoes,OU=Computadores,OU=EMPRESA,DC=empresa,DC=local"
+redirusr "OU=Usuarios,OU=EMPRESA,DC=empresa,DC=local"</code></pre>
+
+      <div class="callout ok"><b>// resumo</b><p>Inventário com backup → desenho por função → estrutura paralela → piloto → ondas por departamento com CSV de origem → validação → limpeza. Ninguém percebe a mudança, e é exatamente esse o objetivo.</p></div>
+
+      <div class="author-box">
+        <span class="avatar">WS</span>
+        <div>
+          <strong>Wagner Silva</strong>
+          <p>Analista de Infraestrutura Sênior. Conduziu a reestruturação de OUs e GPOs de um Active Directory com mais de 40 sites, com as duas estruturas em paralelo e sem parada. <a href="../index.html">Conheça meu trabalho</a>.</p>
+        </div>
+      </div>
+      <div class="article-nav">
+        <a href="replicacao-active-directory.html">← Replicação do AD</a>
+        <a href="gpo-impressoras-multisite.html">Próximo: impressoras por GPO →</a>
+      </div>
+    </article>
+
+    <aside class="toc" aria-label="Neste artigo">
+      <b>// neste artigo</b>
+      <ol>
+        <li><a href="#inventario">Inventário</a></li>
+        <li><a href="#desenho">Desenho</a></li>
+        <li><a href="#paralelo">Estrutura paralela</a></li>
+        <li><a href="#migracao">Migração por departamento</a></li>
+        <li><a href="#rollback">Rollback</a></li>
+        <li><a href="#fechamento">Fechamento</a></li>
+      </ol>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="index.html">Artigos</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>

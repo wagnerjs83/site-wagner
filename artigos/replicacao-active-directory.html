@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Replicação do AD quebrada: como diagnosticar antes de sair reiniciando DCs — Wagner Silva</title>
+  <meta name="description" content="Roteiro prático com repadmin, dcdiag, DNS, horário e SYSVOL para encontrar a causa raiz de falhas de replicação no Active Directory.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="index.html" aria-current="page">Artigos</a></li>
+      <li><a href="../scripts/index.html">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">artigos</a> / active-directory</div>
+      <h1>Replicação do AD quebrada: como diagnosticar antes de sair reiniciando DCs</h1>
+      <p class="dek">Quando a replicação falha, o sintoma aparece longe da causa: senha que não vale em uma filial, GPO que não chega, usuário criado que "some". Este é o roteiro que sigo para achar a causa raiz.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">9 min de leitura</span></div>
+    </div>
+  </div>
+
+  <div class="container article-layout">
+    <article class="prose">
+      <p>Falha de replicação raramente é "do AD". Na grande maioria das vezes a causa está em uma camada de baixo: <strong>DNS, rede/firewall, horário ou canal seguro</strong> do controlador de domínio. Por isso a ordem do diagnóstico importa: medir primeiro, mexer depois.</p>
+
+      <div class="callout warn"><b>// regra número um</b><p>Não force replicação nem reinicie DCs antes de coletar o estado atual. Você perde a evidência e pode espalhar o problema.</p></div>
+
+      <h2 id="panorama">1. Tire o panorama da floresta</h2>
+      <p>O primeiro comando mostra, em uma tela, quais DCs estão com falha e há quanto tempo cada um replicou pela última vez:</p>
+<pre data-lang="cmd"><code>repadmin /replsummary</code></pre>
+      <p>Olhe as colunas <code>largest delta</code> e <code>fails/total</code>. Delta de minutos é normal entre sites; delta de dias é problema. Em seguida, exporte o detalhe de cada parceiro de replicação para analisar em planilha:</p>
+<pre data-lang="cmd"><code>repadmin /showrepl * /csv &gt; showrepl.csv</code></pre>
+      <p>Com PowerShell, o mesmo diagnóstico fica fácil de filtrar:</p>
+<pre data-lang="powershell"><code>Get-ADReplicationFailure -Scope Forest |
+  Select-Object Server, Partner, FailureCount, FirstFailureTime, LastError |
+  Sort-Object FailureCount -Descending</code></pre>
+
+      <h2 id="erro">2. Leia o código de erro: ele aponta a camada</h2>
+      <p>O código de erro do <code>repadmin</code> é a melhor pista que você tem. Os mais comuns e onde cada um costuma levar:</p>
+      <table>
+        <thead><tr><th>Erro</th><th>Significado</th><th>Onde olhar primeiro</th></tr></thead>
+        <tbody>
+          <tr><td><code>1722</code></td><td>The RPC server is unavailable</td><td>Rede, firewall entre sites, portas RPC dinâmicas, DNS</td></tr>
+          <tr><td><code>8524</code></td><td>DSA operation unable to proceed because of a DNS lookup failure</td><td>Alias do DC em <code>_msdcs</code>, DNS configurado no adaptador</td></tr>
+          <tr><td><code>-2146893022</code></td><td>The target principal name is incorrect</td><td>Senha da conta de máquina do DC divergente, SPN, Kerberos</td></tr>
+          <tr><td><code>8453</code></td><td>Replication access was denied</td><td>Permissões, DC isolado, RODC</td></tr>
+          <tr><td><code>8614</code></td><td>Tempo desde a última replicação excede o tombstone lifetime</td><td>DC ficou fora tempo demais: risco de objetos remanescentes</td></tr>
+          <tr><td><code>1256</code> / <code>1908</code></td><td>Sistema remoto indisponível / DC não localizado</td><td>Normalmente consequência de outro erro: resolva o anterior</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="dcdiag">3. Rode o dcdiag completo e guarde o log</h2>
+<pre data-lang="cmd"><code>dcdiag /e /c /v /f:C:\Temp\dcdiag.txt
+dcdiag /test:dns /e /v /f:C:\Temp\dcdiag-dns.txt</code></pre>
+      <p><code>/e</code> testa todos os DCs da floresta, <code>/c</code> roda os testes abrangentes e <code>/f</code> grava em arquivo. Procure por <code>failed test</code> e comece pelos testes de base: <code>Connectivity</code>, <code>Advertising</code>, <code>DFSREvent</code>, <code>SysVolCheck</code>, <code>KccEvent</code> e <code>DNS</code>.</p>
+
+      <h2 id="dns">4. DNS: a causa mais comum</h2>
+      <p>Cada DC precisa resolver o alias <code>&lt;DSA-GUID&gt;._msdcs.&lt;floresta&gt;</code> dos seus parceiros. Os erros que mais aparecem:</p>
+      <ul>
+        <li>DC apontando para DNS público ou para um DNS que não hospeda a zona do AD.</li>
+        <li>DC apontando <strong>só para si mesmo</strong> como primário: depois de um reboot ele sobe antes de ter a zona carregada e se isola.</li>
+        <li>Registros antigos de DCs rebaixados ou removidos à força ainda na zona.</li>
+      </ul>
+<pre data-lang="powershell"><code># Re-registrar os registros do DC
+ipconfig /registerdns
+nltest /dsregdns
+Restart-Service Netlogon
+
+# O alias do parceiro resolve? (GUID do objeto NTDS Settings)
+$dc   = Get-ADDomainController -Identity DC02
+$guid = (Get-ADObject $dc.NTDSSettingsObjectDN).ObjectGUID
+Resolve-DnsName "$guid._msdcs.$((Get-ADForest).RootDomain)"</code></pre>
+      <p>O mesmo GUID aparece no topo da saída de <code>repadmin /showrepl</code> como <em>DSA object GUID</em>.</p>
+
+      <h2 id="horario">5. Horário e canal seguro</h2>
+      <p>O Kerberos tolera, por padrão, <strong>5 minutos</strong> de diferença de relógio. Acima disso a autenticação entre DCs falha e a replicação para junto.</p>
+<pre data-lang="cmd"><code>w32tm /monitor
+w32tm /query /status</code></pre>
+      <p>O PDC Emulator da raiz da floresta deve sincronizar com uma fonte externa confiável; os demais DCs seguem a hierarquia do domínio. Para o erro de principal incorreto, verifique o canal seguro e redefina a senha da conta de máquina do DC com problema:</p>
+<pre data-lang="cmd"><code>nltest /sc_verify:empresa.local
+netdom resetpwd /server:DC02 /userd:EMPRESA\admin /passwordd:*</code></pre>
+      <div class="callout"><b>// procedimento</b><p>No DC com problema: pare o serviço KDC, rode o <code>netdom resetpwd</code> apontando para um DC saudável (<code>/server</code>), reinicie o servidor e só então religue o KDC.</p></div>
+
+      <h2 id="sysvol">6. Não esqueça do SYSVOL</h2>
+      <p>A replicação do banco do AD pode estar perfeita e mesmo assim as GPOs não chegarem, porque o SYSVOL replica por outro mecanismo: <strong>DFSR</strong> (ou FRS, em ambientes antigos).</p>
+<pre data-lang="cmd"><code>dfsrmig /getglobalstate
+wmic /namespace:\\root\microsoftdfs path dfsrreplicatedfolderinfo get replicatedfoldername,state</code></pre>
+      <p>O estado <code>4</code> é o normal. Fique atento ao evento <strong>DFSR 2213</strong> no log <em>DFS Replication</em>: depois de um desligamento sujo, a replicação do SYSVOL fica parada até alguém retomá-la manualmente, e isso passa despercebido por semanas.</p>
+
+      <h2 id="tombstone">7. O caso perigoso: tombstone e objetos remanescentes</h2>
+      <p>Se um DC ficou sem replicar por mais tempo que o <em>tombstone lifetime</em> (180 dias nas florestas criadas a partir do Windows Server 2003 SP1), ele pode reintroduzir objetos que já foram excluídos, os chamados <em>lingering objects</em>. Os sinais são o erro <code>8614</code> e os eventos <strong>2042</strong> e <strong>1988</strong> no log <em>Directory Service</em>.</p>
+      <ul>
+        <li>Mantenha o <strong>Strict Replication Consistency</strong> ligado para que o DC recuse objetos remanescentes.</li>
+        <li>Use <code>repadmin /removelingeringobjects</code> com <code>/advisory_mode</code> primeiro, para ver o que seria removido.</li>
+        <li>Muitas vezes o caminho mais seguro é rebaixar o DC, limpar os metadados e promovê-lo de novo.</li>
+      </ul>
+
+      <h2 id="validar">8. Corrigiu? Force, valide e monitore</h2>
+<pre data-lang="cmd"><code>repadmin /syncall /AdeP
+repadmin /replsummary
+repadmin /queue</code></pre>
+      <p>Depois que tudo estiver verde, coloque o resultado do <code>repadmin /replsummary</code> no monitoramento. No Zabbix, um item que executa o comando e um gatilho sobre o número de falhas transformam um problema silencioso em um alerta no mesmo dia.</p>
+
+      <div class="callout"><b>// script pronto</b><p>Boa parte deste roteiro está automatizada no <a href="../scripts/index.html"><strong>Get-ADHealthReport.ps1</strong></a>: um relatório HTML com replicação, dcdiag, horário e SYSVOL de todos os DCs. Gratuito e somente leitura.</p></div>
+
+      <div class="callout ok"><b>// checklist rápido</b><p>replsummary → código de erro → dcdiag → DNS → horário → canal seguro → SYSVOL → tombstone → validar → monitorar.</p></div>
+
+      <div class="author-box">
+        <span class="avatar">WS</span>
+        <div>
+          <strong>Wagner Silva</strong>
+          <p>Analista de Infraestrutura Sênior. Mais de 20 anos administrando Active Directory e Windows Server em ambientes com dezenas de sites. <a href="../index.html">Conheça meu trabalho</a>.</p>
+        </div>
+      </div>
+      <div class="article-nav">
+        <a href="index.html">← Todos os artigos</a>
+        <a href="reestruturar-ous-gpos.html">Próximo: reestruturar OUs e GPOs →</a>
+      </div>
+    </article>
+
+    <aside class="toc" aria-label="Neste artigo">
+      <b>// neste artigo</b>
+      <ol>
+        <li><a href="#panorama">Panorama da floresta</a></li>
+        <li><a href="#erro">Códigos de erro</a></li>
+        <li><a href="#dcdiag">dcdiag completo</a></li>
+        <li><a href="#dns">DNS</a></li>
+        <li><a href="#horario">Horário e canal seguro</a></li>
+        <li><a href="#sysvol">SYSVOL</a></li>
+        <li><a href="#tombstone">Tombstone</a></li>
+        <li><a href="#validar">Validar e monitorar</a></li>
+      </ol>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="index.html">Artigos</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>

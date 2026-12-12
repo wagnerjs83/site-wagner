@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wagner Silva — Active Directory e infraestrutura Windows na prática</title>
+  <meta name="description" content="Artigos técnicos sobre Active Directory, Group Policy, Windows Server, patches e vulnerabilidades, virtualização e monitoramento, escritos a partir de problemas reais de produção.">
+  <meta property="og:title" content="Wagner Silva — Active Directory e infraestrutura Windows na prática">
+  <meta property="og:description" content="Artigos técnicos sobre Active Directory, GPO e Windows Server, escritos a partir de problemas reais.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    "name": "Wagner Silva — Infraestrutura Windows na prática",
+    "inLanguage": "pt-BR",
+    "author": {
+      "@type": "Person",
+      "name": "Wagner Silva",
+      "jobTitle": "Analista de Infraestrutura Sênior",
+      "knowsAbout": ["Active Directory", "Group Policy", "Windows Server", "Gestão de patches", "Gestão de vulnerabilidades", "Virtualização", "Zabbix"],
+      "sameAs": ["https://www.linkedin.com/in/wagnerjs83/"]
+    }
+  }
+  </script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="index.html"><span class="brand-mark">WS</span> Wagner Silva</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="artigos/index.html">Artigos</a></li>
+      <li><a href="scripts/index.html">Scripts</a></li>
+      <li><a href="#temas">Temas</a></li>
+      <li><a href="#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">// blog técnico · infraestrutura Microsoft</div>
+          <h1>Active Directory e infraestrutura Windows, na prática.</h1>
+          <p class="lead">Artigos escritos a partir de problemas reais de produção: diagnóstico, comandos, scripts e as decisões por trás de cada solução. Por <strong>Wagner Silva</strong>, analista de infraestrutura sênior.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="artigos/index.html">Ler os artigos →</a>
+            <a class="btn" href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">Seguir no LinkedIn</a>
+          </div>
+          <nav class="topic-strip" aria-label="Temas">
+            <a href="artigos/index.html?tag=ad">active-directory</a>
+            <a href="artigos/index.html?tag=gpo">group-policy</a>
+            <a href="artigos/index.html?tag=troubleshooting">troubleshooting</a>
+            <a href="scripts/index.html">powershell</a>
+          </nav>
+        </div>
+
+        <div class="terminal" role="img" aria-label="Terminal PowerShell listando os temas do blog">
+          <div class="terminal-bar"><i></i><i></i><i></i><small>Windows PowerShell</small></div>
+<pre><span class="t-prompt">PS C:\&gt;</span> Get-ChildItem .\artigos |
+      Group-Object Tema
+
+<span class="t-key">Count</span> <span class="t-key">Name</span>
+----- ----
+    2 Active Directory
+    1 Group Policy
+
+<span class="t-prompt">PS C:\&gt;</span> <span class="t-ok">_</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARTIGOS -->
+  <section id="artigos">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="kicker">// artigos recentes</div>
+          <h2>Últimas publicações</h2>
+        </div>
+        <a class="btn" href="artigos/index.html">Todos os artigos →</a>
+      </div>
+
+      <a class="featured" href="artigos/replicacao-active-directory.html">
+        <div>
+          <div class="meta">Active Directory · 9 min</div>
+          <h3>Replicação do AD quebrada: como diagnosticar antes de sair reiniciando DCs</h3>
+          <p>Senha que não vale em uma filial, GPO que não chega, usuário que "some". O roteiro com repadmin, dcdiag, DNS, horário, SYSVOL e tombstone para achar a causa raiz.</p>
+          <span class="read-more">Ler artigo →</span>
+        </div>
+<pre class="featured-code"><span class="t-prompt">C:\&gt;</span> repadmin /replsummary
+
+Source DSA   largest delta  fails/total
+ DC01            00m:42s      0 /  10
+ DC02            <span class="t-key">14d.03h</span>      <span class="t-key">5 /  10</span>
+ DC03            01m:15s      0 /  10</pre>
+      </a>
+
+      <div class="posts two">
+        <a class="post-card" href="artigos/reestruturar-ous-gpos.html">
+          <div class="meta">Active Directory · 8 min</div>
+          <h3>Como reestruturar OUs e GPOs sem parar a empresa</h3>
+          <p>Inventário, desenho por função, estrutura paralela, migração por departamento e rollback com PowerShell.</p>
+          <div class="chips"><span class="chip">OU</span><span class="chip">GPO</span><span class="chip">PowerShell</span></div>
+        </a>
+        <a class="post-card" href="artigos/gpo-impressoras-multisite.html">
+          <div class="meta">Group Policy · 7 min</div>
+          <h3>Mapeamento automático de impressoras por GPO em dezenas de sites</h3>
+          <p>Padrão de nomes, Group Policy Preferences, Item-Level Targeting e o detalhe dos drivers pós-PrintNightmare.</p>
+          <div class="chips"><span class="chip">GPP</span><span class="chip">ILT</span></div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCRIPTS -->
+  <section id="scripts">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="kicker">// scripts</div>
+          <h2>Ferramentas para baixar</h2>
+          <p>Scripts PowerShell que acompanham os artigos: comentados, gratuitos e somente leitura.</p>
+        </div>
+        <a class="btn" href="scripts/index.html">Todos os scripts →</a>
+      </div>
+      <div class="tool">
+        <div>
+          <div class="meta">active-directory · powershell</div>
+          <h3>Get-ADHealthReport.ps1</h3>
+          <p>Um comando e você tem um relatório HTML com replicação, dcdiag, horário, FSMO e SYSVOL de todos os DCs, com status OK, FALHA ou AVISO.</p>
+          <div class="tool-actions">
+            <a class="btn btn-primary" href="scripts/Get-ADHealthReport.ps1" download>Baixar script</a>
+            <a class="btn" href="scripts/index.html#codigo">Ver código</a>
+          </div>
+        </div>
+<pre><span class="t-prompt">PS C:\&gt;</span> .\Get-ADHealthReport.ps1
+
+Relatório gerado: C:\Temp\ad-health.html
+<span class="t-key">(1 falha(s) e 0 aviso(s))</span>
+
+ <span class="t-ok">OK</span>     DC01 → DC02   00:42
+ <span class="t-key">FALHA</span>  DC02 → DC03   14 dias  (1722)
+ <span class="t-ok">OK</span>     DC03 → DC01   01:15</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEMAS -->
+  <section id="temas">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="kicker">// temas</div>
+          <h2>Sobre o que eu escrevo</h2>
+          <p>O dia a dia de quem mantém ambientes Microsoft disponíveis, atualizados e seguros.</p>
+        </div>
+      </div>
+
+      <div class="skills two">
+        <a class="skill topic" href="artigos/index.html?tag=ad">
+          <h3><span class="ico">&gt;_</span> Active Directory</h3>
+          <p>Replicação, DNS, estrutura de OUs, contas privilegiadas e saúde do domínio.</p>
+          <span class="count">2 artigos</span>
+        </a>
+        <a class="skill topic" href="artigos/index.html?tag=gpo">
+          <h3><span class="ico">&gt;_</span> Group Policy</h3>
+          <p>GPOs e Preferences bem desenhadas, sem herança bloqueada e sem surpresa.</p>
+          <span class="count">1 artigo</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOBRE -->
+  <section id="sobre">
+    <div class="container">
+      <div class="contact">
+        <div class="about">
+          <span class="avatar">WS</span>
+          <div>
+            <div class="kicker">// sobre o autor</div>
+            <h2>Wagner Silva</h2>
+            <p>Analista de infraestrutura sênior, com mais de 20 anos em ambientes Microsoft: Active Directory, Windows Server, gestão de patches e vulnerabilidades, virtualização e monitoramento. Escrevo aqui o que aprendi resolvendo problemas em produção, do jeito que eu gostaria de ter encontrado quando precisei.</p>
+          </div>
+        </div>
+        <div class="contact-actions">
+          <a class="btn btn-primary" href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">Seguir no LinkedIn</a>
+          <a class="btn" href="artigos/index.html">Ler os artigos</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="artigos/index.html">Artigos</a> · <a href="scripts/index.html">Scripts</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a></span>
+  </div>
+</footer>
+
+<script src="assets/main.js"></script>
+</body>
+</html>
