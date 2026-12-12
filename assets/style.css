@@ -362,3 +362,5 @@ a.topic:hover { border-color: var(--accent); text-decoration: none; }
 .author-social { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .author-social .btn { padding: 7px 12px; font-size: 14px; }
 @media (max-width: 680px) { .social { margin-left: auto; } .theme-toggle { margin-left: 8px; } }
+.brand { white-space: nowrap; }
+@media (max-width: 420px) { .social { display: none; } .theme-toggle { margin-left: auto; } }
