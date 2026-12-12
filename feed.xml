@@ -7,10 +7,10 @@
     <description>Artigos técnicos sobre Active Directory, Group Policy e Windows Server, escritos a partir de problemas reais.</description>
     <language>pt-BR</language>
     <item>
-      <title>Replicação do AD quebrada: como diagnosticar antes de sair reiniciando DCs</title>
+      <title>Replicação do AD com falha: os primeiros passos do diagnóstico</title>
       <link>https://wagnersilva1.duckdns.org/artigos/replicacao-active-directory.html</link>
       <guid isPermaLink="true">https://wagnersilva1.duckdns.org/artigos/replicacao-active-directory.html</guid>
-      <description>Roteiro prático com repadmin, dcdiag, DNS, horário e SYSVOL para encontrar a causa raiz de falhas de replicação no Active Directory.</description>
+      <description>Um roteiro simples, com repadmin e dcdiag, para entender por que os controladores de domínio pararam de replicar e conferir as causas mais comuns.</description>
       <pubDate>Sat, 12 Dec 2026 12:00:00 -0300</pubDate>
     </item>
     <item>
