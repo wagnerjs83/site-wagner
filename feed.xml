@@ -20,12 +20,5 @@
       <description>Um passo a passo simples para organizar as OUs e GPOs do Active Directory com segurança: backup, estrutura nova, teste e migração aos poucos.</description>
       <pubDate>Sat, 12 Dec 2026 12:00:00 -0300</pubDate>
     </item>
-    <item>
-      <title>Mapeamento automático de impressoras por GPO</title>
-      <link>https://wagnersilva1.duckdns.org/artigos/gpo-impressoras-multisite.html</link>
-      <guid isPermaLink="true">https://wagnersilva1.duckdns.org/artigos/gpo-impressoras-multisite.html</guid>
-      <description>Como usar Group Policy Preferences para que cada computador receba as impressoras certas automaticamente, sem mapear uma por uma.</description>
-      <pubDate>Sat, 12 Dec 2026 12:00:00 -0300</pubDate>
-    </item>
   </channel>
 </rss>

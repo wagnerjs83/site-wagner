@@ -364,3 +364,4 @@ a.topic:hover { border-color: var(--accent); text-decoration: none; }
 @media (max-width: 680px) { .social { margin-left: auto; } .theme-toggle { margin-left: 8px; } }
 .brand { white-space: nowrap; }
 @media (max-width: 420px) { .social { display: none; } .theme-toggle { margin-left: auto; } }
+.posts.one { grid-template-columns: 1fr; }
