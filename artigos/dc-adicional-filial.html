@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DC adicional na filial: o que verificar antes de promover e por que cada site precisa do seu — Wagner Silva TI</title>
+  <meta name="description" content="O que levantar antes de promover um controlador de domínio adicional e como um DC local evita que uma filial pare quando o link VPN com a matriz cai.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="canonical" href="https://wagnersilva1.duckdns.org/artigos/dc-adicional-filial.html">
+  <link rel="alternate" type="application/rss+xml" title="Wagner Silva — artigos" href="https://wagnersilva1.duckdns.org/feed.xml">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva TI</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="index.html" aria-current="page">Artigos</a></li>
+      <li><a href="../scripts/index.html">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">artigos</a> / active-directory</div>
+      <h1>DC adicional na filial: o que verificar antes de promover e por que cada site precisa do seu</h1>
+      <p class="dek">Quando a filial depende de um controlador de domínio na matriz, basta o link VPN cair para o logon, o DNS e as políticas pararem de funcionar. Um DC local resolve isso, desde que seja promovido com o ambiente preparado.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">7 min de leitura</span></div>
+    </div>
+  </div>
+
+  <div class="container article-layout">
+    <article class="prose">
+      <h2 id="porque">Por que a filial precisa de um DC</h2>
+      <p>Imagine uma filial sem controlador de domínio (DC), ligada à matriz por uma VPN. Enquanto o link funciona, ninguém percebe: os computadores da filial usam o DC da matriz para tudo. Quando o link cai, aparecem os problemas:</p>
+      <ul>
+        <li><strong>Logon</strong>: quem já tinha entrado naquele computador ainda consegue entrar, porque o Windows guarda as credenciais em cache. Mas um usuário novo, ou que nunca usou aquela máquina, não consegue.</li>
+        <li><strong>DNS</strong>: se o DNS dos computadores é o da matriz, os nomes param de resolver, inclusive os dos servidores da própria filial.</li>
+        <li><strong>Acesso a recursos</strong>: pastas compartilhadas e impressoras que exigem autenticação podem falhar.</li>
+        <li><strong>GPO</strong>: as políticas não são aplicadas nem atualizadas.</li>
+      </ul>
+      <p>Com um DC na filial, autenticação, DNS e políticas ficam <strong>dentro da filial</strong>. Se o link cair, os usuários continuam trabalhando com o que é local, e o DC replica as alterações quando o link voltar.</p>
+      <div class="callout"><b>// o que o DC local não resolve</b><p>Sistemas que rodam na matriz, como o ERP ou o e-mail interno, continuam indisponíveis enquanto o link estiver fora. O DC local garante o básico da filial, não substitui um link redundante.</p></div>
+
+      <h2 id="saude">1. Confira a saúde do domínio atual</h2>
+      <p>Um DC novo copia o banco do AD de um DC existente. Se a replicação já está com problema, o DC novo herda o problema. Antes de tudo:</p>
+<pre data-lang="cmd"><code>repadmin /replsummary
+dcdiag</code></pre>
+      <p>O ideal é zero falhas. Se aparecer erro, resolva primeiro (veja <a href="replicacao-active-directory.html">os primeiros passos do diagnóstico de replicação</a>).</p>
+
+      <h2 id="levantamento">2. Levante as informações do ambiente</h2>
+      <p>Anote antes de começar:</p>
+      <ul>
+        <li><strong>Nome do domínio</strong> e os DCs que já existem.</li>
+        <li><strong>Versão do Windows Server</strong> dos DCs atuais e o <strong>nível funcional</strong> do domínio e da floresta. O servidor novo precisa ser de uma versão compatível.</li>
+        <li><strong>Sub-rede da filial</strong> (por exemplo, 10.20.30.0/24).</li>
+        <li><strong>Portas liberadas na VPN</strong> entre a filial e os DCs da matriz. O AD usa, entre outras, DNS (53), Kerberos (88), RPC (135), LDAP (389) e SMB (445). A Microsoft mantém a lista completa.</li>
+        <li><strong>Conta com permissão</strong> para promover o DC (normalmente, membro do grupo Domain Admins).</li>
+      </ul>
+<pre data-lang="powershell"><code># Nível funcional e DCs existentes
+(Get-ADDomain).DomainMode
+(Get-ADForest).ForestMode
+Get-ADDomainController -Filter * | Select-Object Name, Site, OperatingSystem</code></pre>
+
+      <h2 id="servidor">3. Prepare o servidor</h2>
+      <ul>
+        <li><strong>Nome definitivo</strong>: renomear um DC depois de promovido dá trabalho. Defina o nome antes.</li>
+        <li><strong>IP fixo</strong>, na sub-rede da filial.</li>
+        <li><strong>DNS apontando para um DC da matriz</strong> durante a promoção, para ele encontrar o domínio.</li>
+        <li><strong>Windows atualizado</strong> e já ingressado no domínio.</li>
+        <li><strong>Espaço em disco</strong> para o banco do AD e o SYSVOL.</li>
+      </ul>
+
+      <h2 id="sites">4. Crie o site da filial em Sites e Serviços</h2>
+      <p>É aqui que muita gente erra. O Windows usa os <strong>sites</strong> do AD para saber qual DC está mais perto de cada computador. Se a sub-rede da filial não estiver cadastrada, os computadores da filial podem continuar procurando o DC da matriz, mesmo com um DC local funcionando.</p>
+      <p>No console <em>Sites e Serviços do Active Directory</em>, antes de promover:</p>
+      <ol>
+        <li>Crie um site para a filial, por exemplo <code>Filial-01</code>.</li>
+        <li>Crie a sub-rede da filial e associe ao site novo.</li>
+        <li>Confira se o site está ligado à matriz por um link de site.</li>
+      </ol>
+
+      <h2 id="promover">5. Promova o DC</h2>
+      <p>Instale a função do AD:</p>
+<pre data-lang="powershell"><code>Install-WindowsFeature AD-Domain-Services -IncludeManagementTools</code></pre>
+      <p>Depois, no Gerenciador do Servidor, clique em <em>Promover este servidor a controlador de domínio</em> e escolha <em>Adicionar um controlador de domínio a um domínio existente</em>. No assistente:</p>
+      <ul>
+        <li>Marque <strong>Servidor DNS</strong> e <strong>Catálogo Global</strong>, para que a filial tenha DNS e consultas ao AD localmente.</li>
+        <li>Confira se o site escolhido é o da filial.</li>
+        <li>Guarde a <strong>senha do modo de restauração (DSRM)</strong> em local seguro. Ela é usada em recuperações.</li>
+      </ul>
+      <div class="callout"><b>// filial sem sala segura?</b><p>Se o servidor vai ficar em um local sem controle de acesso, avalie um RODC (controlador de domínio somente leitura). Ele atende a filial, mas não guarda as senhas de todos os usuários.</p></div>
+
+      <h2 id="depois">6. Depois da promoção</h2>
+      <p>Ajuste o DNS para que a filial use o DC local primeiro:</p>
+      <ul>
+        <li><strong>Computadores da filial</strong> (pelo DHCP): DNS primário = DC da filial; secundário = DC da matriz.</li>
+        <li><strong>O próprio DC da filial</strong>: um DC da matriz como primário e ele mesmo como secundário.</li>
+      </ul>
+      <p>Confira se a replicação está funcionando e se um computador da filial encontra o DC local:</p>
+<pre data-lang="cmd"><code>repadmin /replsummary
+nltest /dsgetdc:empresa.local</code></pre>
+      <p>O <code>nltest</code> mostra o DC que o computador está usando. Se aparecer o DC da matriz, revise o cadastro da sub-rede no passo 4.</p>
+
+      <h2 id="teste">7. Teste a queda do link</h2>
+      <p>Em uma janela combinada, simule a queda da VPN e confira na filial se:</p>
+      <ul>
+        <li>um usuário consegue fazer logon;</li>
+        <li>os nomes dos servidores locais resolvem;</li>
+        <li>as pastas e impressoras locais continuam funcionando.</li>
+      </ul>
+      <p>Quando o link voltar, rode de novo o <code>repadmin /replsummary</code> para confirmar que a replicação foi retomada.</p>
+
+      <div class="callout ok"><b>// resumo</b><p>Saúde do domínio → levantamento → servidor preparado → site e sub-rede cadastrados → promoção com DNS e Catálogo Global → DNS da filial apontando para o DC local → teste da queda do link.</p></div>
+
+      <div class="author-box">
+        <span class="avatar">WS</span>
+        <div>
+          <strong>Wagner Silva</strong>
+          <p>Analista de infraestrutura sênior, com mais de 20 anos em ambientes Microsoft. <a href="../index.html#sobre">Sobre o autor</a>.</p>
+          <div class="author-social"><a class="btn btn-linkedin" href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a><a class="btn btn-youtube" href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a></div>
+        </div>
+      </div>
+      <div class="article-nav">
+        <a href="atualizacao-servidores-windows-linux.html">← Atualizar servidores</a>
+        <a href="index.html">Todos os artigos →</a>
+      </div>
+    </article>
+
+    <aside class="toc" aria-label="Neste artigo">
+      <b>// neste artigo</b>
+      <ol>
+        <li><a href="#porque">Por que um DC na filial</a></li>
+        <li><a href="#saude">Saúde do domínio</a></li>
+        <li><a href="#levantamento">Levantamento</a></li>
+        <li><a href="#servidor">Preparar o servidor</a></li>
+        <li><a href="#sites">Sites e Serviços</a></li>
+        <li><a href="#promover">Promover</a></li>
+        <li><a href="#depois">Depois da promoção</a></li>
+        <li><a href="#teste">Testar a queda do link</a></li>
+      </ol>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="index.html">Artigos</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener">YouTube</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>
