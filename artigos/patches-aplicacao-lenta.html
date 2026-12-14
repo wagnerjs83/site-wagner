@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patch aplicado, aplicação lenta: e agora? — Wagner Silva TI</title>
+  <meta name="description" content="Depois da janela, a aplicação crítica ficou lenta e todos estão cobrando. Como agir: comunicar, olhar o básico do servidor, separar as atualizações, decidir entre corrigir ou voltar e aprender com o ocorrido.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="canonical" href="https://wagnersilva1.duckdns.org/artigos/patches-aplicacao-lenta.html">
+  <link rel="alternate" type="application/rss+xml" title="Wagner Silva — artigos" href="https://wagnersilva1.duckdns.org/feed.xml">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva TI</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="index.html" aria-current="page">Artigos</a></li>
+      <li><a href="../scripts/index.html">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">artigos</a> / patches</div>
+      <h1>Patch aplicado, aplicação lenta: e agora?</h1>
+      <p class="dek">A janela terminou, o owner testou e a aplicação crítica ficou lenta. O servidor é de produção, só podia ser mexido na janela e os usuários já estão reclamando. Gestor, owner e analistas de sistemas querem uma resposta. Chegou a hora da verdade.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">7 min de leitura</span></div>
+    </div>
+  </div>
+
+  <div class="container article-layout">
+    <article class="prose">
+      <p>O cenário: no mesmo servidor foram aplicadas três atualizações, a <strong>cumulativa do Windows</strong>, uma do <strong>.NET Framework</strong> e uma do <strong>SQL Server</strong>. Depois da janela, o owner testou e a aplicação está funcionando, mas lenta. É uma situação de pressão, e a tentação é sair mexendo em tudo. Este artigo mostra uma ordem simples para agir sem piorar o problema.</p>
+
+      <div class="callout warn"><b>// antes de tudo: calma</b><p>Com todo mundo cobrando ao mesmo tempo, o maior risco é agir no impulso: reiniciar sem saber por quê, remover atualizações sem combinar, mudar configuração "para testar". Cada ação sem critério dificulta descobrir a causa e pode transformar lentidão em indisponibilidade.</p></div>
+
+      <h2 id="comunicar">1. Comunique primeiro</h2>
+      <p>Antes de investigar, avise. Quem não recebe notícia imagina o pior e liga de novo, o que tira o seu foco. Uma mensagem curta resolve:</p>
+      <ul>
+        <li>O que está acontecendo: "A aplicação X está lenta após a janela de atualização".</li>
+        <li>Que já está sendo tratado e por quem.</li>
+        <li>Quando vem a próxima atualização: "Novo status em 30 minutos".</li>
+      </ul>
+      <p>Defina <strong>uma pessoa para responder</strong> ao gestor e aos usuários, de preferência quem coordena o incidente, enquanto os outros trabalham na solução. Se possível, reúna em uma sala ou chamada só quem precisa estar: infraestrutura, owner, analista de sistemas e, se for o caso, o DBA.</p>
+
+      <h2 id="confirmar">2. Entenda o tamanho do problema</h2>
+      <p>"Está lento" é pouco para começar. Pergunte ao owner e aos usuários:</p>
+      <ul>
+        <li><strong>O que</strong> está lento: o sistema inteiro ou uma tela, um relatório, uma rotina específica?</li>
+        <li><strong>Para quem</strong>: todos os usuários ou só alguns, de um local ou de todos?</li>
+        <li><strong>Quanto</strong>: uma tela que abria em 2 segundos agora leva 30? Ter um número ajuda a saber se a correção funcionou.</li>
+      </ul>
+      <p>A atualização é a suspeita número um, mas não é a única. Confirme se mais nada mudou na mesma noite, como rede, antivírus ou uma rotina da própria aplicação.</p>
+
+      <h2 id="servidor">3. Olhe o básico do servidor</h2>
+      <p>Comece pelo que é rápido de ver: CPU, memória e disco, no Gerenciador de Tarefas ou no Monitor de Recursos. Para ver quais processos mais consomem CPU:</p>
+<pre data-lang="powershell"><code>Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name, CPU, WorkingSet</code></pre>
+      <p>Algumas situações são comuns logo depois de atualizar e costumam passar sozinhas:</p>
+      <ul>
+        <li><strong>Atualização ainda terminando</strong>: o processo <code>TiWorker.exe</code> (Windows Modules Installer) pode seguir consumindo CPU por um tempo depois do reinício.</li>
+        <li><strong>.NET Framework recompilando</strong>: depois de uma atualização do Framework, o processo <code>mscorsvw.exe</code> recompila os componentes em segundo plano e pode deixar o servidor mais pesado por um período.</li>
+        <li><strong>SQL Server "esquentando"</strong>: depois de reiniciar, o SQL perde o cache em memória. As primeiras consultas ficam mais lentas até ele carregar os dados de novo.</li>
+      </ul>
+      <p>Confira também se ficou algum reinício pendente. Este comando retorna <code>True</code> se o Windows ainda está esperando reiniciar:</p>
+<pre data-lang="powershell"><code>Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'</code></pre>
+      <p>E veja os erros recentes no Visualizador de Eventos, nos logs <strong>Sistema</strong> e <strong>Aplicativo</strong>, a partir do horário da janela.</p>
+
+      <h2 id="separar">4. Separe as três atualizações</h2>
+      <p>Com três atualizações juntas, a pergunta é: qual delas está causando a lentidão? Alguns caminhos simples:</p>
+      <ul>
+        <li>Anote exatamente o que foi instalado: o número das KBs do Windows e do .NET (<code>Get-HotFix</code> mostra) e a versão nova do SQL Server.</li>
+        <li>Leia a página de cada atualização no site do fabricante, na parte de <strong>problemas conhecidos</strong>. Muitas vezes o problema já está descrito, com a solução.</li>
+        <li>Pergunte ao analista de sistemas ou ao fornecedor da aplicação se ela tem alguma restrição de versão do .NET ou do SQL.</li>
+        <li>Se a lentidão está nas consultas ao banco, o DBA pode olhar o que mudou do lado do SQL.</li>
+      </ul>
+      <p>Para confirmar a versão do SQL Server que está rodando:</p>
+<pre data-lang="sql"><code>SELECT @@VERSION;</code></pre>
+
+      <h2 id="decidir">5. Decida: corrigir ou voltar</h2>
+      <p>Investigar tem limite de tempo. Aplicação crítica lenta em produção custa caro para o negócio. Combine com o gestor e o owner um prazo: se a causa não for encontrada até determinado horário, <strong>volta-se atrás</strong>. O ideal é que esse critério já esteja escrito na GMUD, no plano de rollback.</p>
+      <p>As formas de voltar, da mais simples para a mais drástica:</p>
+      <ol>
+        <li><strong>Remover a atualização suspeita</strong>. No Windows, pelo Painel de Controle ou com <code>wusa /uninstall /kb:NÚMERO</code>. A atualização do SQL Server pode ser removida em Programas e Recursos. Nem toda atualização permite remoção; confira antes.</li>
+        <li><strong>Restaurar o snapshot ou o backup</strong> feito antes da janela.</li>
+      </ol>
+      <div class="callout warn"><b>// cuidado com o snapshot em servidor de banco</b><p>Restaurar o snapshot de um servidor com SQL Server volta o banco para o momento do snapshot. Tudo o que os usuários gravaram depois da janela se perde. Essa decisão nunca é só da infraestrutura: o owner e o gestor precisam aprovar, sabendo o que será perdido.</p></div>
+      <p>Seja qual for a decisão, ela é <strong>tomada em conjunto e registrada</strong>: quem decidiu, o que foi feito e em que horário.</p>
+
+      <h2 id="depois">6. Depois que tudo normalizar</h2>
+      <p>Com a aplicação de volta ao normal, o trabalho ainda não acabou:</p>
+      <ul>
+        <li><strong>Comunique o encerramento</strong>: o que aconteceu, o que foi feito e se ficou algo pendente.</li>
+        <li><strong>Busque a causa</strong>, se ainda não estiver clara. Se for preciso, abra chamado com o fabricante ou com o fornecedor da aplicação.</li>
+        <li><strong>Lembre que o servidor continua vulnerável</strong> se a atualização foi removida. Registre a pendência e agende uma nova janela com a correção.</li>
+        <li><strong>Faça uma reunião de lições aprendidas</strong>, sem caçar culpados. O foco é o processo.</li>
+      </ul>
+      <p>Perguntas que costumam sair dessa reunião: o ambiente de homologação é parecido com o de produção? O teste do owner incluiu as rotinas mais pesadas? Valeria aplicar a atualização do SQL em uma janela separada da do Windows, para saber de onde vem o problema?</p>
+
+      <div class="callout ok"><b>// resumo</b><p>Calma → comunicar e definir quem responde → entender o que, para quem e quanto está lento → olhar o básico do servidor → separar as atualizações e ler os problemas conhecidos → prazo para decidir entre corrigir ou voltar, em conjunto → encerrar, registrar e aprender.</p></div>
+
+      <p>Quando o processo de antes foi bem feito, com <a href="patches-alinhamento-owners.html">owner alinhado e GMUD aprovada</a>, esse é o momento em que ele faz diferença: o plano de volta já existe, as pessoas certas já sabem que precisam estar disponíveis e a decisão não cai nas costas de uma pessoa só.</p>
+
+      <div class="author-box">
+        <span class="avatar">WS</span>
+        <div>
+          <strong>Wagner Silva</strong>
+          <p>Analista de infraestrutura sênior, com mais de 20 anos em ambientes Microsoft. <a href="../index.html#sobre">Sobre o autor</a>.</p>
+          <div class="author-social"><a class="btn btn-linkedin" href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a><a class="btn btn-youtube" href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a></div>
+        </div>
+      </div>
+      <div class="article-nav">
+        <a href="patches-alinhamento-owners.html">← Alinhar patches com owners</a>
+        <a href="index.html">Todos os artigos →</a>
+      </div>
+    </article>
+
+    <aside class="toc" aria-label="Neste artigo">
+      <b>// neste artigo</b>
+      <ol>
+        <li><a href="#comunicar">Comunicar primeiro</a></li>
+        <li><a href="#confirmar">Tamanho do problema</a></li>
+        <li><a href="#servidor">O básico do servidor</a></li>
+        <li><a href="#separar">Separar as atualizações</a></li>
+        <li><a href="#decidir">Corrigir ou voltar</a></li>
+        <li><a href="#depois">Depois de normalizar</a></li>
+      </ol>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="index.html">Artigos</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener">YouTube</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>

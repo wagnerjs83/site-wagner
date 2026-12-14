@@ -7,6 +7,13 @@
     <description>Artigos técnicos sobre Active Directory, Group Policy e Windows Server, escritos a partir de problemas reais.</description>
     <language>pt-BR</language>
     <item>
+      <title>Patch aplicado, aplicação lenta: e agora?</title>
+      <link>https://wagnersilva1.duckdns.org/artigos/patches-aplicacao-lenta.html</link>
+      <guid isPermaLink="true">https://wagnersilva1.duckdns.org/artigos/patches-aplicacao-lenta.html</guid>
+      <description>Depois da janela, a aplicação crítica ficou lenta e todos estão cobrando. Como agir: comunicar, olhar o básico do servidor, separar as atualizações, decidir entre corrigir ou voltar e aprender com o ocorrido.</description>
+      <pubDate>Mon, 14 Dec 2026 22:00:00 -0300</pubDate>
+    </item>
+    <item>
       <title>Aplicação de patches: o desafio de alinhar com os owners das aplicações</title>
       <link>https://wagnersilva1.duckdns.org/artigos/patches-alinhamento-owners.html</link>
       <guid isPermaLink="true">https://wagnersilva1.duckdns.org/artigos/patches-alinhamento-owners.html</guid>
