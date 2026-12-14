@@ -7,6 +7,13 @@
     <description>Artigos técnicos sobre Active Directory, Group Policy e Windows Server, escritos a partir de problemas reais.</description>
     <language>pt-BR</language>
     <item>
+      <title>Aplicação de patches: o desafio de alinhar com os owners das aplicações</title>
+      <link>https://wagnersilva1.duckdns.org/artigos/patches-alinhamento-owners.html</link>
+      <guid isPermaLink="true">https://wagnersilva1.duckdns.org/artigos/patches-alinhamento-owners.html</guid>
+      <description>Atualizar o servidor é a parte fácil. O difícil é alinhar com os owners das aplicações: mostrar o risco, abrir e cobrar agenda, prever feriados e férias, formalizar em GMUD e acompanhar a homologação.</description>
+      <pubDate>Mon, 14 Dec 2026 21:00:00 -0300</pubDate>
+    </item>
+    <item>
       <title>DC adicional na filial: o que verificar antes de promover e por que cada site precisa do seu</title>
       <link>https://wagnersilva1.duckdns.org/artigos/dc-adicional-filial.html</link>
       <guid isPermaLink="true">https://wagnersilva1.duckdns.org/artigos/dc-adicional-filial.html</guid>

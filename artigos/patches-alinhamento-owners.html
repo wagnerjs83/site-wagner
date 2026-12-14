@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aplicação de patches: o desafio de alinhar com os owners das aplicações — Wagner Silva TI</title>
+  <meta name="description" content="Atualizar o servidor é a parte fácil. O difícil é alinhar com os owners das aplicações: mostrar o risco, abrir e cobrar agenda, prever feriados e férias, formalizar em GMUD e acompanhar a homologação.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="canonical" href="https://wagnersilva1.duckdns.org/artigos/patches-alinhamento-owners.html">
+  <link rel="alternate" type="application/rss+xml" title="Wagner Silva — artigos" href="https://wagnersilva1.duckdns.org/feed.xml">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva TI</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="index.html" aria-current="page">Artigos</a></li>
+      <li><a href="../scripts/index.html">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">artigos</a> / patches</div>
+      <h1>Aplicação de patches: o desafio de alinhar com os owners das aplicações</h1>
+      <p class="dek">Instalar a atualização é a parte fácil. O difícil é conseguir a janela, ter o owner da aplicação junto para homologar e deixar tudo formalizado. Este artigo trata desse lado do processo, que quase ninguém ensina.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">7 min de leitura</span></div>
+    </div>
+  </div>
+
+  <div class="container article-layout">
+    <article class="prose">
+      <p>No artigo sobre <a href="atualizacao-servidores-windows-linux.html">atualizar servidores Windows e Linux</a>, o foco foi a parte técnica: inventário, calendário, grupos e comandos. Na prática, o que mais atrasa a aplicação de patches não é técnico. É <strong>combinar com as pessoas</strong> que respondem pelas aplicações que rodam nesses servidores.</p>
+
+      <h2 id="owners">1. Saiba quem é o owner de cada aplicação</h2>
+      <p>O owner é quem responde pela aplicação e quem pode dizer se ela está funcionando depois da atualização. E ele nem sempre é da TI:</p>
+      <ul>
+        <li>Um <strong>analista de sistemas</strong> que cuida da aplicação.</li>
+        <li>Um <strong>usuário-chave</strong> da área que usa o sistema no dia a dia.</li>
+        <li>Um <strong>fornecedor terceiro</strong>, que tem contrato, prazo de resposta e às vezes cobra para acompanhar.</li>
+        <li>Às vezes, ninguém. A aplicação "é de todo mundo", e por isso ninguém quer assumir a homologação.</li>
+      </ul>
+      <p>Coloque essa informação no inventário de servidores: nome do owner, contato, <strong>um substituto</strong> e como acionar o fornecedor, quando houver. Servidor sem owner definido é um risco por si só e deve ser levado para a coordenação resolver.</p>
+
+      <h2 id="risco">2. Mostre e evidencie o risco</h2>
+      <p>"Precisamos atualizar o servidor" não convence ninguém a ceder uma janela. O que convence é entender o que pode acontecer se não atualizar. Traduza o risco para a linguagem de quem decide:</p>
+      <ul>
+        <li>Quais vulnerabilidades estão pendentes e qual a gravidade delas.</li>
+        <li>Se alguma já está sendo explorada ou se o servidor fica exposto à internet.</li>
+        <li>O que o servidor sustenta: se ele for comprometido, que sistema para e quem é afetado.</li>
+        <li>Há quanto tempo o servidor está sem atualizar.</li>
+      </ul>
+      <p>Coloque isso por escrito, num e-mail ou num relatório simples. Uma evidência registrada pesa mais que um pedido feito no corredor.</p>
+      <div class="callout"><b>// quando o owner não aceita</b><p>Se o owner não quiser atualizar, ele pode ter um motivo válido, como um sistema antigo que não suporta a correção. Nesse caso, o caminho é registrar a exceção com o motivo, o risco e quem aprovou. O risco não some porque ninguém quis assumir; ele precisa ter dono.</p></div>
+
+      <h2 id="agenda">3. Abra a agenda e cobre</h2>
+      <p>Alinhar agenda com owners é um desafio constante. Cada um tem suas prioridades, e a atualização raramente está no topo da lista. Algumas práticas ajudam:</p>
+      <ul>
+        <li>Publique o <strong>calendário de janelas com antecedência</strong>, de preferência para o ano todo, e envie os convites logo.</li>
+        <li>Confirme a participação alguns dias antes. Convite aceito não garante que a pessoa vai estar disponível.</li>
+        <li>Se não houver resposta, cobre de novo e, depois, leve para a coordenação. Escalar não é briga, é parte do processo.</li>
+        <li>Mantenha uma lista de servidores pendentes e por quê. Ela mostra onde o processo está travando.</li>
+      </ul>
+
+      <h2 id="feriados">4. Preveja feriados, férias e datas críticas</h2>
+      <p>Muita janela cai por causa de algo que estava no calendário e ninguém olhou. Antes de fechar as datas, confira:</p>
+      <ul>
+        <li><strong>Feriados</strong> nacionais, estaduais e municipais, inclusive das filiais em outras cidades, e pontos facultativos.</li>
+        <li><strong>Férias</strong> do owner, do substituto e de quem vai aplicar os patches.</li>
+        <li><strong>Períodos críticos</strong> do negócio, como fechamento do mês, folha de pagamento, auditoria ou campanhas de vendas.</li>
+        <li><strong>Congelamento de fim de ano</strong>, comum em muitas empresas, quando nenhuma mudança é permitida.</li>
+      </ul>
+      <p>Pergunte ao owner, na hora de agendar, se ele tem férias ou algum período crítico previsto. É uma pergunta simples que evita remarcar em cima da hora.</p>
+
+      <h2 id="gmud">5. Formalize tudo em uma GMUD</h2>
+      <p>Combinado de boca não vale. Toda janela de atualização deve ter uma <strong>GMUD</strong> (requisição de mudança) aprovada por todos os envolvidos, <strong>principalmente pela coordenação que patrocina</strong> o processo. A GMUD deixa claro:</p>
+      <ul>
+        <li>Quais servidores e aplicações serão afetados.</li>
+        <li>Data, horário de início e de fim da janela.</li>
+        <li>Quem aplica os patches e quem homologa cada aplicação, com contato.</li>
+        <li>O plano de volta (rollback): backup ou snapshot e como reverter se algo der errado.</li>
+        <li>Como e para quem será comunicada a indisponibilidade.</li>
+      </ul>
+      <p>Com a GMUD aprovada, ninguém é pego de surpresa, e se algo der errado, a decisão foi de todos, não de uma pessoa.</p>
+
+      <h2 id="acompanhar">6. Acompanhe até o fim e garanta a homologação</h2>
+      <p>A janela não termina quando o servidor reinicia. Termina quando o servidor está saudável e a aplicação foi homologada pelo owner. Do lado da infraestrutura, confira se o servidor voltou e se os serviços subiram. No Windows, este comando lista serviços automáticos que não estão rodando:</p>
+<pre data-lang="powershell"><code>Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' }</code></pre>
+      <p>No Linux, este mostra os serviços que falharam:</p>
+<pre data-lang="bash"><code>systemctl --failed</code></pre>
+      <p>Depois, o owner testa a aplicação e confirma por escrito, de preferência na própria GMUD. Sem essa confirmação, a mudança não está encerrada.</p>
+      <div class="callout warn"><b>// a responsabilidade é de todos</b><p>Se um problema aparece dias depois porque a aplicação não foi bem testada, não é culpa só do analista que não testou. Quem aprovou a GMUD, quem homologou, quem aplicou e quem patrocina o processo fazem parte do resultado. Por isso o alinhamento e a formalização importam tanto: eles dividem a responsabilidade entre todos os envolvidos.</p></div>
+
+      <h2 id="automatizar">7. Automatize o máximo possível</h2>
+      <p>Quanto menos depender de tarefas manuais, menos o processo trava. Exemplos simples:</p>
+      <ul>
+        <li><strong>Aprovação automática</strong> das atualizações para o grupo de teste no WSUS.</li>
+        <li><strong>Agendamento</strong> da instalação e do reinício dentro da janela aprovada, em vez de alguém fazer servidor por servidor.</li>
+        <li><strong>Checagens pós-patch</strong> em script, como os comandos acima, rodando em todos os servidores do grupo.</li>
+        <li><strong>Lembretes automáticos</strong> para owners com janela marcada e relatório mensal dos servidores pendentes.</li>
+      </ul>
+      <p>A automação não substitui o alinhamento com os owners, mas libera tempo para ele. E mostra para a coordenação que o processo é organizado e repetível.</p>
+
+      <div class="callout ok"><b>// resumo</b><p>Owner definido para cada aplicação → risco mostrado por escrito → agenda aberta e cobrada → feriados, férias e datas críticas previstos → GMUD aprovada por todos e pela coordenação → servidor conferido e aplicação homologada → o que for repetitivo, automatizado.</p></div>
+
+      <div class="author-box">
+        <span class="avatar">WS</span>
+        <div>
+          <strong>Wagner Silva</strong>
+          <p>Analista de infraestrutura sênior, com mais de 20 anos em ambientes Microsoft. <a href="../index.html#sobre">Sobre o autor</a>.</p>
+          <div class="author-social"><a class="btn btn-linkedin" href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a><a class="btn btn-youtube" href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a></div>
+        </div>
+      </div>
+      <div class="article-nav">
+        <a href="dc-adicional-filial.html">← DC adicional na filial</a>
+        <a href="index.html">Todos os artigos →</a>
+      </div>
+    </article>
+
+    <aside class="toc" aria-label="Neste artigo">
+      <b>// neste artigo</b>
+      <ol>
+        <li><a href="#owners">Quem é o owner</a></li>
+        <li><a href="#risco">Mostrar o risco</a></li>
+        <li><a href="#agenda">Abrir e cobrar agenda</a></li>
+        <li><a href="#feriados">Feriados e férias</a></li>
+        <li><a href="#gmud">GMUD</a></li>
+        <li><a href="#acompanhar">Acompanhar e homologar</a></li>
+        <li><a href="#automatizar">Automatizar</a></li>
+      </ol>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="index.html">Artigos</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener">YouTube</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>
