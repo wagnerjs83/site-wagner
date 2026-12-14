@@ -22,6 +22,13 @@ sudo nginx -t && sudo systemctl reload nginx
 
 Acesse `https://wagnersilva1.duckdns.org/admin/`.
 
+## Instalação atual (finapp-oci)
+
+- Bloco do `/admin` em `/etc/nginx/snippets/site-wagner-admin.conf`, incluído no `server` 443 de
+  `/etc/nginx/sites-available/site-wagner` (backup em `/root/site-wagner.bak-20261214`).
+- Log exclusivo do site: `/var/log/nginx/site-wagner.access.log` (o `access.log` geral continua igual).
+- Geolocalização: reaproveita `/var/lib/dbip/dbip-city-lite.mmdb`, já atualizada pelo `dbip-update.service`.
+
 ## Como funciona
 
 | Arquivo | Vai para | Função |

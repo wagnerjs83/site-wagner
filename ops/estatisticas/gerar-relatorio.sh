@@ -7,11 +7,16 @@
 # histórico continua mesmo depois que o logrotate gira o access.log.
 set -euo pipefail
 
-LOG="${LOG:-/var/log/nginx/access.log}"
+LOG="${LOG:-/var/log/nginx/site-wagner.access.log}"
 CONF=/etc/estatisticas/goaccess.conf
 DADOS=/var/lib/estatisticas
 SAIDA_DIR=/var/www/estatisticas
-GEOIP=/var/lib/estatisticas-geoip/dbip-city-lite.mmdb
+
+# Base DB-IP: usa a que o servidor já mantém (dbip-update.service) ou a deste kit
+GEOIP=""
+for g in /var/lib/dbip/dbip-city-lite.mmdb /var/lib/estatisticas-geoip/dbip-city-lite.mmdb; do
+  [ -s "$g" ] && { GEOIP="$g"; break; }
+done
 
 export LANG=pt_BR.UTF-8 LC_ALL=pt_BR.UTF-8
 
@@ -21,7 +26,7 @@ arquivos=("$LOG")
 [ -f "$LOG.1" ] && arquivos=("$LOG.1" "$LOG")
 
 geo=()
-[ -s "$GEOIP" ] && geo=(--geoip-database="$GEOIP")
+[ -n "$GEOIP" ] && geo=(--geoip-database="$GEOIP")
 
 # Gera num arquivo temporário e troca no fim, para o painel nunca ficar pela metade
 tmp="$SAIDA_DIR/.novo.html"

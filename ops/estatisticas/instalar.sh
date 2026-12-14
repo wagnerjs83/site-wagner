@@ -6,7 +6,7 @@
 set -euo pipefail
 
 USUARIO="${1:-admin}"
-LOG="${LOG:-/var/log/nginx/access.log}"
+LOG="${LOG:-/var/log/nginx/site-wagner.access.log}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 HTPASSWD=/etc/nginx/.htpasswd-admin
 
@@ -41,17 +41,29 @@ install -m 644 "$AQUI/goaccess.conf"       /etc/estatisticas/goaccess.conf
 install -m 755 "$AQUI/gerar-relatorio.sh"  /usr/local/bin/estatisticas-gerar.sh
 install -m 755 "$AQUI/atualizar-geoip.sh"  /usr/local/bin/estatisticas-geoip.sh
 
-echo "==> Baixando a base de geolocalização"
-/usr/local/bin/estatisticas-geoip.sh || echo "   (seguindo sem cidade/país por enquanto)"
+GEOIP_PROPRIO=0
+if [ -s /var/lib/dbip/dbip-city-lite.mmdb ]; then
+  echo "==> Usando a base de geolocalização já mantida pelo servidor (/var/lib/dbip)"
+else
+  echo "==> Baixando a base de geolocalização"
+  GEOIP_PROPRIO=1
+  /usr/local/bin/estatisticas-geoip.sh || echo "   (seguindo sem cidade/país por enquanto)"
+fi
 
-if [ ! -s "$HTPASSWD" ]; then
+if [ -s "$HTPASSWD" ]; then
+  echo "==> $HTPASSWD já existe (para trocar a senha: sudo htpasswd $HTPASSWD $USUARIO)"
+elif [ -t 0 ]; then
   echo "==> Defina a senha do usuário '$USUARIO' do painel /admin"
   htpasswd -c "$HTPASSWD" "$USUARIO"
 else
-  echo "==> $HTPASSWD já existe (para trocar a senha: sudo htpasswd $HTPASSWD $USUARIO)"
+  echo "==> ATENÇÃO: senha ainda não criada. Rode no servidor:"
+  echo "      sudo htpasswd -c $HTPASSWD $USUARIO"
+  echo "    Até lá o /admin responde com erro (fica fechado)."
 fi
-chown root:www-data "$HTPASSWD"
-chmod 640 "$HTPASSWD"
+if [ -s "$HTPASSWD" ]; then
+  chown root:www-data "$HTPASSWD"
+  chmod 640 "$HTPASSWD"
+fi
 
 # Importa o histórico dos logs já girados (access.log.2.gz, .3.gz...), do mais antigo
 # ao mais recente. Só na primeira instalação; access.log.1 e access.log ficam para o cron.
@@ -60,8 +72,9 @@ if [ -z "$(ls -A /var/lib/estatisticas)" ]; then
   if [ -n "$antigos" ]; then
     echo "==> Importando o histórico dos logs antigos"
     geo=()
-    [ -s /var/lib/estatisticas-geoip/dbip-city-lite.mmdb ] && \
-      geo=(--geoip-database=/var/lib/estatisticas-geoip/dbip-city-lite.mmdb)
+    for g in /var/lib/dbip/dbip-city-lite.mmdb /var/lib/estatisticas-geoip/dbip-city-lite.mmdb; do
+      [ -s "$g" ] && { geo=(--geoip-database="$g"); break; }
+    done
     # shellcheck disable=SC2086
     zcat -f $antigos | goaccess - -p /etc/estatisticas/goaccess.conf ${geo[@]+"${geo[@]}"} \
       --db-path=/var/lib/estatisticas --persist --no-progress -o /tmp/estatisticas-import.html
@@ -69,16 +82,22 @@ if [ -z "$(ls -A /var/lib/estatisticas)" ]; then
   fi
 fi
 
-echo "==> Gerando o primeiro relatório"
-LOG="$LOG" /usr/local/bin/estatisticas-gerar.sh
+if [ -s "$LOG" ]; then
+  echo "==> Gerando o primeiro relatório"
+  LOG="$LOG" /usr/local/bin/estatisticas-gerar.sh
+else
+  echo "==> $LOG ainda vazio: o primeiro relatório sai no próximo ciclo do cron"
+fi
 
 echo "==> Agendando no cron"
-cat > /etc/cron.d/estatisticas <<'CRON'
-# Painel /admin: relatório a cada 10 minutos, base GeoIP no dia 5 de cada mês
-SHELL=/bin/bash
-*/10 * * * * root /usr/local/bin/estatisticas-gerar.sh 2>&1 | logger -t estatisticas
-15 4 5 * *   root /usr/local/bin/estatisticas-geoip.sh  2>&1 | logger -t estatisticas
-CRON
+{
+  echo "# Painel /admin: relatório a cada 10 minutos"
+  echo "SHELL=/bin/bash"
+  echo "*/10 * * * * root LOG=$LOG /usr/local/bin/estatisticas-gerar.sh 2>&1 | logger -t estatisticas"
+  if [ "$GEOIP_PROPRIO" = 1 ]; then
+    echo "15 4 5 * *   root /usr/local/bin/estatisticas-geoip.sh 2>&1 | logger -t estatisticas"
+  fi
+} > /etc/cron.d/estatisticas
 chmod 644 /etc/cron.d/estatisticas
 
 cat <<FIM
