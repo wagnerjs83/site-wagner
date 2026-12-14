@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tratar vulnerabilidades começa pelo básico: atualizar servidores Windows e Linux — Wagner Silva TI</title>
+  <meta name="description" content="Um processo simples de atualização de servidores Windows e Linux, o primeiro passo para tratar vulnerabilidades: inventário, calendário, teste, janela de manutenção e registro.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="canonical" href="https://wagnersilva1.duckdns.org/artigos/atualizacao-servidores-windows-linux.html">
+  <link rel="alternate" type="application/rss+xml" title="Wagner Silva — artigos" href="https://wagnersilva1.duckdns.org/feed.xml">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva TI</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="index.html" aria-current="page">Artigos</a></li>
+      <li><a href="../scripts/index.html">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">artigos</a> / patches</div>
+      <h1>Tratar vulnerabilidades começa pelo básico: atualizar servidores Windows e Linux</h1>
+      <p class="dek">A maior parte das vulnerabilidades exploradas já tem correção publicada. O que falta, quase sempre, é um processo para aplicar essas correções com regularidade, inclusive nos servidores Linux, que costumam ficar esquecidos.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">6 min de leitura</span></div>
+    </div>
+  </div>
+
+  <div class="container article-layout">
+    <article class="prose">
+      <p>Quando se fala em tratar vulnerabilidades, é comum pensar logo em ferramentas de varredura e relatórios cheios de itens. Mas o primeiro passo é bem mais simples: <strong>manter os servidores atualizados, todo mês, de forma organizada</strong>. Sem isso, o relatório de vulnerabilidades só cresce.</p>
+      <p>Este artigo mostra um processo básico de atualização que vale tanto para Windows quanto para Linux.</p>
+
+      <div class="callout warn"><b>// o ponto cego</b><p>Em muitos ambientes, os servidores Windows têm rotina de atualização e os Linux não. Cada distribuição tem um jeito, não há um console central e existe o medo de "quebrar a aplicação". Resultado: servidores Linux ficam meses ou anos sem atualizar.</p></div>
+
+      <h2 id="inventario">1. Saiba quais servidores você tem</h2>
+      <p>Não dá para atualizar o que você não sabe que existe. Comece com uma planilha simples, com uma linha por servidor:</p>
+      <ul>
+        <li>Nome e sistema operacional (por exemplo, Windows Server 2022 ou Ubuntu 22.04).</li>
+        <li>Para que ele serve e quem é o responsável pela aplicação.</li>
+        <li>O quanto ele é crítico: se parar, o que deixa de funcionar?</li>
+      </ul>
+      <p>Aproveite para marcar os sistemas que já não recebem atualização do fabricante (fim de suporte). Eles precisam de um plano próprio, porque nenhuma rotina de patches resolve o problema deles.</p>
+
+      <h2 id="calendario">2. Defina um calendário</h2>
+      <p>Atualização precisa de data, senão fica para depois. Um modelo simples:</p>
+      <ul>
+        <li><strong>Windows</strong>: a Microsoft publica as atualizações de segurança na segunda terça-feira de cada mês (o <em>Patch Tuesday</em>). Programe a aplicação para os dias seguintes.</li>
+        <li><strong>Linux</strong>: não existe um dia fixo; as correções saem conforme ficam prontas. Escolha uma data mensal e use a mesma janela dos servidores Windows.</li>
+      </ul>
+      <div class="callout"><b>// exceção</b><p>Se sair uma vulnerabilidade crítica que já está sendo explorada, não espere o calendário. Faça uma atualização emergencial, começando pelos servidores expostos à internet.</p></div>
+
+      <h2 id="grupos">3. Atualize em grupos, não tudo de uma vez</h2>
+      <p>Divida os servidores em grupos e atualize um grupo por vez, com alguns dias entre eles:</p>
+      <ol>
+        <li><strong>Teste</strong>: servidores de laboratório ou homologação.</li>
+        <li><strong>Menos críticos</strong>: servidores que, se tiverem problema, afetam pouca gente.</li>
+        <li><strong>Críticos</strong>: os que sustentam os sistemas principais da empresa.</li>
+      </ol>
+      <p>Se algo der errado no primeiro grupo, você descobre antes de chegar aos servidores importantes. Antes de atualizar, garanta que existe <strong>backup ou snapshot</strong> do servidor para poder voltar atrás.</p>
+
+      <h2 id="windows">4. Servidores Windows</h2>
+      <p>Em ambientes com vários servidores, as atualizações costumam ser distribuídas por uma ferramenta central, como o WSUS, onde você aprova o que será instalado em cada grupo. Depois da janela, confira no próprio servidor quais foram as últimas atualizações instaladas:</p>
+<pre data-lang="powershell"><code>Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5</code></pre>
+      <p>A maioria das atualizações do Windows pede reinício. Até o servidor reiniciar, a correção não está valendo.</p>
+
+      <h2 id="linux">5. Servidores Linux</h2>
+      <p>No Linux, quem instala as atualizações é o gerenciador de pacotes da distribuição. Os comandos básicos:</p>
+<pre data-lang="bash"><code># Debian e Ubuntu
+sudo apt update
+apt list --upgradable
+sudo apt upgrade
+
+# Red Hat, Rocky, AlmaLinux
+sudo dnf check-update
+sudo dnf upgrade</code></pre>
+      <p>O primeiro comando de cada bloco lista o que tem para atualizar; o último instala. Atualizações do <strong>kernel</strong> só passam a valer depois de reiniciar o servidor. No Debian e no Ubuntu, a existência deste arquivo indica que um reinício está pendente:</p>
+<pre data-lang="bash"><code>ls /var/run/reboot-required</code></pre>
+      <p>Antes de atualizar um servidor Linux que roda uma aplicação, combine com o responsável por ela. Assim, se algo mudar de comportamento, quem conhece a aplicação já está por perto.</p>
+
+      <h2 id="janela">6. Janela de manutenção e comunicação</h2>
+      <ul>
+        <li>Combine com as áreas um horário fixo de manutenção, fora do expediente.</li>
+        <li>Avise com antecedência quais sistemas podem ficar indisponíveis.</li>
+        <li>Depois de reiniciar, confira se os serviços e as aplicações voltaram a funcionar.</li>
+      </ul>
+
+      <h2 id="registro">7. Registre o que foi feito</h2>
+      <p>Na mesma planilha do inventário, anote a data da última atualização de cada servidor. Quando um servidor não puder ser atualizado, registre o motivo e quem aprovou essa exceção. Esse registro mostra o que ficou pendente e serve de base quando alguém perguntar como está a segurança do ambiente.</p>
+
+      <div class="callout ok"><b>// resumo</b><p>Inventário → calendário mensal → grupos (teste, menos críticos, críticos) → Windows e Linux na mesma rotina → janela combinada → conferir e registrar.</p></div>
+
+      <div class="author-box">
+        <span class="avatar">WS</span>
+        <div>
+          <strong>Wagner Silva</strong>
+          <p>Analista de infraestrutura sênior, com mais de 20 anos em ambientes Microsoft. <a href="../index.html#sobre">Sobre o autor</a>.</p>
+          <div class="author-social"><a class="btn btn-linkedin" href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a><a class="btn btn-youtube" href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a></div>
+        </div>
+      </div>
+      <div class="article-nav">
+        <a href="reestruturar-ous-gpos.html">← Reestruturar OUs e GPOs</a>
+        <a href="index.html">Todos os artigos →</a>
+      </div>
+    </article>
+
+    <aside class="toc" aria-label="Neste artigo">
+      <b>// neste artigo</b>
+      <ol>
+        <li><a href="#inventario">Inventário</a></li>
+        <li><a href="#calendario">Calendário</a></li>
+        <li><a href="#grupos">Atualizar em grupos</a></li>
+        <li><a href="#windows">Windows</a></li>
+        <li><a href="#linux">Linux</a></li>
+        <li><a href="#janela">Janela de manutenção</a></li>
+        <li><a href="#registro">Registro</a></li>
+      </ol>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="index.html">Artigos</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener">YouTube</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>

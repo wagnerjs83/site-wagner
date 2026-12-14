@@ -7,6 +7,13 @@
     <description>Artigos técnicos sobre Active Directory, Group Policy e Windows Server, escritos a partir de problemas reais.</description>
     <language>pt-BR</language>
     <item>
+      <title>Tratar vulnerabilidades começa pelo básico: atualizar servidores Windows e Linux</title>
+      <link>https://wagnersilva1.duckdns.org/artigos/atualizacao-servidores-windows-linux.html</link>
+      <guid isPermaLink="true">https://wagnersilva1.duckdns.org/artigos/atualizacao-servidores-windows-linux.html</guid>
+      <description>Um processo simples de atualização de servidores Windows e Linux, o primeiro passo para tratar vulnerabilidades: inventário, calendário, teste, janela de manutenção e registro.</description>
+      <pubDate>Mon, 14 Dec 2026 12:00:00 -0300</pubDate>
+    </item>
+    <item>
       <title>Replicação do AD com falha: os primeiros passos do diagnóstico</title>
       <link>https://wagnersilva1.duckdns.org/artigos/replicacao-active-directory.html</link>
       <guid isPermaLink="true">https://wagnersilva1.duckdns.org/artigos/replicacao-active-directory.html</guid>
