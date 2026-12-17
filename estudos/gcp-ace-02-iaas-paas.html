@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aula 2: IaaS, PaaS, serverless e SaaS — Wagner Silva TI</title>
+  <meta name="description" content="Anotação da aula 2 da trilha Google Cloud Associate Cloud Engineer: a diferença entre IaaS, PaaS, serverless e SaaS, com os exemplos do Google Cloud de cada um.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="canonical" href="https://wagnersilva1.duckdns.org/estudos/gcp-ace-02-iaas-paas.html">
+  <link rel="alternate" type="application/rss+xml" title="Wagner Silva — artigos" href="https://wagnersilva1.duckdns.org/feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=2">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva TI</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="../artigos/index.html">Artigos</a></li>
+      <li><a href="index.html" aria-current="page">Estudos</a></li>
+      <li><a href="../scripts/index.html">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">estudos</a> / google cloud ace / aula 2</div>
+      <h1>Aula 2: IaaS, PaaS, serverless e SaaS</h1>
+      <p class="dek">Uma aula curta, mas com uma base que aparece no curso inteiro: os modelos de serviço em nuvem. A diferença entre eles está em quem cuida de cada parte, você ou o provedor.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">4 min de leitura</span></div>
+    </div>
+  </div>
+
+  <div class="container article-layout">
+    <article class="prose">
+      <p>Quando os data centers passaram a ser virtualizados, surgiram dois jeitos principais de oferecer infraestrutura como serviço: o <strong>IaaS</strong> e o <strong>PaaS</strong>. Depois vieram os serviços gerenciados e o serverless. A aula também comenta o <strong>SaaS</strong>, que fica fora do escopo do curso, mas é bom saber onde ele se encaixa.</p>
+
+      <h2 id="iaas">IaaS: infraestrutura como serviço</h2>
+      <p>No IaaS, você recebe computação, armazenamento e rede organizados de forma virtual, bem parecido com um data center físico. O servidor existe, só que é uma máquina virtual rodando no hardware do provedor.</p>
+      <p>No Google Cloud, o exemplo é o <strong>Compute Engine</strong>. Para quem vem de infraestrutura, é o modelo mais familiar: lembra criar uma VM no Hyper-V ou no VMware, com a diferença de que o hardware não é seu.</p>
+      <p>A cobrança é pelos recursos <strong>alocados</strong>. Reservou a máquina, paga por ela, mesmo que ela fique parada boa parte do tempo.</p>
+
+      <h2 id="paas">PaaS: plataforma como serviço</h2>
+      <p>No PaaS, você não cuida do servidor. O código da aplicação usa bibliotecas que dão acesso à infraestrutura de que ela precisa, e o provedor cuida do resto. Assim dá para concentrar o esforço na lógica da aplicação.</p>
+      <p>No Google Cloud, o exemplo é o <strong>App Engine</strong>. Aqui a cobrança é pelos recursos <strong>usados</strong>, não pelos alocados.</p>
+
+      <h2 id="quem-cuida">Quem cuida de quê</h2>
+      <p>O jeito mais fácil de entender a diferença é olhar quem é responsável por cada camada. Este quadro é uma visão simplificada:</p>
+      <figure class="figure">
+        <div class="figure-scroll">
+<svg class="diagram" viewBox="0 0 630 332" role="img" aria-labelledby="dg-t" xmlns="http://www.w3.org/2000/svg">
+<title id="dg-t">Quem gerencia cada camada no modelo local, IaaS, PaaS e SaaS</title>
+<text x="222" y="36" text-anchor="middle" class="dg-h">No local</text>
+<text x="338" y="36" text-anchor="middle" class="dg-h">IaaS</text>
+<text x="452" y="36" text-anchor="middle" class="dg-h">PaaS</text>
+<text x="568" y="36" text-anchor="middle" class="dg-h">SaaS</text>
+<text x="158" y="73" text-anchor="end" class="dg-l">Aplicação</text>
+<rect x="170" y="52" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="285" y="52" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="400" y="52" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="515" y="52" width="105" height="32" rx="6" class="dg-prov"/>
+<text x="158" y="113" text-anchor="end" class="dg-l">Dados</text>
+<rect x="170" y="92" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="285" y="92" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="400" y="92" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="515" y="92" width="105" height="32" rx="6" class="dg-prov"/>
+<text x="158" y="153" text-anchor="end" class="dg-l">Runtime</text>
+<rect x="170" y="132" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="285" y="132" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="400" y="132" width="105" height="32" rx="6" class="dg-prov"/>
+<rect x="515" y="132" width="105" height="32" rx="6" class="dg-prov"/>
+<text x="158" y="193" text-anchor="end" class="dg-l">Sistema operacional</text>
+<rect x="170" y="172" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="285" y="172" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="400" y="172" width="105" height="32" rx="6" class="dg-prov"/>
+<rect x="515" y="172" width="105" height="32" rx="6" class="dg-prov"/>
+<text x="158" y="233" text-anchor="end" class="dg-l">Virtualização</text>
+<rect x="170" y="212" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="285" y="212" width="105" height="32" rx="6" class="dg-prov"/>
+<rect x="400" y="212" width="105" height="32" rx="6" class="dg-prov"/>
+<rect x="515" y="212" width="105" height="32" rx="6" class="dg-prov"/>
+<text x="158" y="273" text-anchor="end" class="dg-l">Hardware e rede</text>
+<rect x="170" y="252" width="105" height="32" rx="6" class="dg-you"/>
+<rect x="285" y="252" width="105" height="32" rx="6" class="dg-prov"/>
+<rect x="400" y="252" width="105" height="32" rx="6" class="dg-prov"/>
+<rect x="515" y="252" width="105" height="32" rx="6" class="dg-prov"/>
+<rect x="170" y="305" width="14" height="14" rx="3" class="dg-you"/><text x="192" y="316" class="dg-l">Você gerencia</text>
+<rect x="340" y="305" width="14" height="14" rx="3" class="dg-prov"/><text x="362" y="316" class="dg-l">O provedor gerencia</text>
+</svg>
+        </div>
+        <figcaption>Quanto mais à direita, menos camadas ficam com você e mais ficam com o provedor.</figcaption>
+      </figure>
+
+      <h2 id="serverless">Serviços gerenciados e serverless</h2>
+      <p>Com o tempo, a nuvem foi indo cada vez mais para serviços <strong>gerenciados</strong>. A ideia é que a empresa gaste menos tempo e dinheiro montando e mantendo infraestrutura e foque no negócio. Com isso, consegue entregar produtos e serviços mais rápido.</p>
+      <p>O passo seguinte é o <strong>serverless</strong>, ou computação sem servidor. O servidor continua existindo, mas ninguém do seu lado precisa configurar ou manter. O desenvolvedor só se preocupa com o código. Os exemplos do Google citados na aula:</p>
+      <ul>
+        <li><strong>Cloud Run</strong>: roda aplicações em contêiner, baseadas em microsserviços, num ambiente totalmente gerenciado.</li>
+        <li><strong>Cloud Run functions</strong>: roda pequenos trechos de código disparados por eventos, e você paga só pelo uso.</li>
+      </ul>
+
+      <h2 id="saas">SaaS: software como serviço</h2>
+      <p>No SaaS, o provedor entrega a aplicação inteira pronta. Nada é instalado no computador do usuário: ele acessa pela internet e usa. Os exemplos do Google são o Gmail, o Documentos e o Drive, que fazem parte do <strong>Google Workspace</strong>. No mundo Microsoft, o equivalente mais conhecido é o Microsoft 365.</p>
+
+      <div class="callout warn"><b>// atenção na prova</b><p>A forma de cobrança é uma diferença importante. No IaaS você paga pelo que <strong>aloca</strong>; no PaaS, pelo que <strong>usa</strong>.</p></div>
+
+      <div class="callout ok"><b>// para revisar</b><p>IaaS: computação, armazenamento e rede virtuais, exemplo Compute Engine, paga pelo alocado. PaaS: foco no código, exemplo App Engine, paga pelo uso. Serverless: sem gerenciar servidor, exemplos Cloud Run e Cloud Run functions. SaaS: aplicação pronta pela internet, exemplo Google Workspace.</p></div>
+
+      <p>Fonte: <a href="https://www.youtube.com/watch?v=C7cb6kFhNmw" target="_blank" rel="noopener">IaaS e PaaS, Google Cloud Fundamentals: Core Infrastructure</a>.</p>
+
+      <div class="author-box">
+        <span class="avatar">WS</span>
+        <div>
+          <strong>Wagner Silva</strong>
+          <p>Analista de infraestrutura sênior, com mais de 20 anos em ambientes Microsoft, estudando para a certificação Google Cloud Associate Cloud Engineer. <a href="../index.html#sobre">Sobre o autor</a>.</p>
+          <div class="author-social"><a class="btn btn-linkedin" href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a><a class="btn btn-youtube" href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a></div>
+        </div>
+      </div>
+      <div class="article-nav">
+        <a href="gcp-ace-01-introducao.html">← Aula 1: introdução</a>
+        <a href="index.html">Voltar para a trilha →</a>
+      </div>
+    </article>
+
+    <aside class="toc" aria-label="Nesta aula">
+      <b>// nesta aula</b>
+      <ol>
+        <li><a href="#iaas">IaaS</a></li>
+        <li><a href="#paas">PaaS</a></li>
+        <li><a href="#quem-cuida">Quem cuida de quê</a></li>
+        <li><a href="#serverless">Gerenciados e serverless</a></li>
+        <li><a href="#saas">SaaS</a></li>
+      </ol>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="index.html">Estudos</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener">YouTube</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>

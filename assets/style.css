@@ -365,3 +365,13 @@ a.topic:hover { border-color: var(--accent); text-decoration: none; }
 .brand { white-space: nowrap; }
 @media (max-width: 420px) { .social { display: none; } .theme-toggle { margin-left: auto; } }
 .posts.one { grid-template-columns: 1fr; }
+
+/* figuras e diagramas nas anotações */
+.figure { margin: 28px 0; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.figure-scroll { overflow-x: auto; }
+.figure svg.diagram { display: block; width: 100%; min-width: 560px; height: auto; }
+.figure figcaption { margin-top: 12px; color: var(--muted); font-size: 14px; }
+.dg-h { fill: var(--text); font: 600 14px var(--font); }
+.dg-l { fill: var(--muted); font: 13px var(--font); }
+.dg-you { fill: var(--accent); opacity: .85; }
+.dg-prov { fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-dasharray: 4 3; }
