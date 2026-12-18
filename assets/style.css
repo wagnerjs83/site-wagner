@@ -375,3 +375,7 @@ a.topic:hover { border-color: var(--accent); text-decoration: none; }
 .dg-l { fill: var(--muted); font: 13px var(--font); }
 .dg-you { fill: var(--accent); opacity: .85; }
 .dg-prov { fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.dg-box { fill: none; stroke: var(--border); stroke-width: 1.5; }
+.dg-region { fill: none; stroke: var(--faint); stroke-width: 1.5; }
+.dg-zone { fill: var(--accent); fill-opacity: .12; stroke: var(--accent); stroke-opacity: .6; }
+.dg-vm { fill: var(--on-accent); font: 700 13px var(--mono); }
