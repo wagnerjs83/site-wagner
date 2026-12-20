@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aula 6: código aberto e o medo de ficar preso — Wagner Silva TI</title>
+  <meta name="description" content="Anotação da aula 6 da trilha Google Cloud Associate Cloud Engineer: o receio de ficar preso a um provedor de nuvem e como o código aberto, o TensorFlow, o Kubernetes e o Cloud Observability entram nessa conversa.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131a23'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' fill='%234cc2ff' text-anchor='middle'%3EWS%3C/text%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="canonical" href="https://wagnersilva1.duckdns.org/estudos/gcp-ace-06-codigo-aberto.html">
+  <link rel="alternate" type="application/rss+xml" title="Wagner Silva — artigos" href="https://wagnersilva1.duckdns.org/feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <nav class="container nav" aria-label="Principal">
+    <a class="brand" href="../index.html"><span class="brand-mark">WS</span> Wagner Silva TI</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="nav-links" id="menu">
+      <li><a href="../artigos/index.html">Artigos</a></li>
+      <li><a href="index.html" aria-current="page">Estudos GCP</a></li>
+      <li><a href="../scripts/index.html">Scripts</a></li>
+      <li><a href="../index.html#temas">Temas</a></li>
+      <li><a href="../index.html#sobre">Sobre</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="article-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">estudos</a> / google cloud ace / aula 6</div>
+      <h1>Aula 6: código aberto e o medo de ficar preso</h1>
+      <p class="dek">Uma aula curta sobre uma dúvida comum antes de ir para a nuvem: e se um dia for preciso sair do provedor? A resposta do Google passa pelo código aberto.</p>
+      <div class="byline"><span class="avatar">WS</span><span>Wagner Silva</span><span class="mono">2 min de leitura</span></div>
+    </div>
+  </div>
+
+  <div class="container article-layout">
+    <article class="prose">
+      <h2 id="lock-in">O medo de ficar preso</h2>
+      <p>Muitas empresas hesitam em levar as cargas de trabalho para a nuvem por medo de ficarem presas a um único provedor. Esse receio tem nome em inglês: <strong>vendor lock-in</strong>.</p>
+      <p>Quem já viveu uma migração de sistema de e-mail ou de virtualização sabe por que a preocupação existe. Sair de uma plataforma depois que tudo está montado em cima dela costuma ser caro e demorado.</p>
+      <p>A posição do Google na aula é que, se o Google Cloud deixar de ser a melhor opção para o cliente, as aplicações devem poder rodar em outro lugar.</p>
+
+      <h2 id="codigo-aberto">Código aberto</h2>
+      <p>Para isso, o Google publica partes importantes da sua tecnologia com <strong>licenças de código aberto</strong>. Assim se formam ecossistemas que não dependem só do Google, e o cliente tem outras opções.</p>
+      <p>O exemplo da aula é o <strong>TensorFlow</strong>, uma biblioteca de código aberto para machine learning criada no Google, que hoje tem um ecossistema grande em volta dela.</p>
+
+      <h2 id="interoperabilidade">Interoperabilidade</h2>
+      <p>O Google também oferece interoperabilidade em várias camadas. A aula cita dois exemplos:</p>
+      <ul>
+        <li><strong>Kubernetes e Google Kubernetes Engine (GKE)</strong>: permitem combinar microsserviços que rodam em nuvens diferentes. O Kubernetes é código aberto, e o GKE é a versão gerenciada dele no Google Cloud.</li>
+        <li><strong>Google Cloud Observability</strong>: permite monitorar cargas de trabalho que rodam em vários provedores de nuvem, não só no Google Cloud.</li>
+      </ul>
+
+      <div class="callout warn"><b>// atenção na prova</b><p>Quando a questão falar em evitar ficar preso a um provedor ou rodar em mais de uma nuvem, pense em <strong>Kubernetes/GKE</strong> para as aplicações e em <strong>Cloud Observability</strong> para o monitoramento.</p></div>
+
+      <div class="callout ok"><b>// para revisar</b><p>Vendor lock-in é o medo de ficar preso a um provedor. O Google publica tecnologia em código aberto para dar opções ao cliente. TensorFlow é a biblioteca de machine learning de código aberto do Google. Kubernetes e GKE permitem combinar microsserviços em nuvens diferentes. Cloud Observability monitora cargas em vários provedores.</p></div>
+
+      <p>Fonte: <a href="https://www.youtube.com/watch?v=gYZGSrNffF8" target="_blank" rel="noopener">Ecossistemas de código aberto, Google Cloud Fundamentals: Core Infrastructure</a>.</p>
+
+      <div class="author-box">
+        <span class="avatar">WS</span>
+        <div>
+          <strong>Wagner Silva</strong>
+          <p>Analista de infraestrutura sênior, com mais de 20 anos em ambientes Microsoft, estudando para a certificação Google Cloud Associate Cloud Engineer. <a href="../index.html#sobre">Sobre o autor</a>.</p>
+          <div class="author-social"><a class="btn btn-linkedin" href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a><a class="btn btn-youtube" href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a></div>
+        </div>
+      </div>
+      <div class="article-nav">
+        <a href="gcp-ace-05-seguranca.html">← Aula 5: segurança</a>
+        <a href="index.html">Voltar para a trilha →</a>
+      </div>
+    </article>
+
+    <aside class="toc" aria-label="Nesta aula">
+      <b>// nesta aula</b>
+      <ol>
+        <li><a href="#lock-in">O medo de ficar preso</a></li>
+        <li><a href="#codigo-aberto">Código aberto</a></li>
+        <li><a href="#interoperabilidade">Interoperabilidade</a></li>
+      </ol>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>© <span id="year">2026</span> Wagner Silva</span>
+    <span><a href="index.html">Estudos</a> · <a href="https://www.linkedin.com/in/wagnerjs83/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://youtube.com/wagnerjs83" target="_blank" rel="noopener">YouTube</a></span>
+  </div>
+</footer>
+<script src="../assets/main.js"></script>
+</body>
+</html>
