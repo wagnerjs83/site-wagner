@@ -7,6 +7,13 @@
     <description>Artigos técnicos sobre Active Directory, Group Policy e Windows Server, escritos a partir de problemas reais.</description>
     <language>pt-BR</language>
     <item>
+      <title>Estudos Google Cloud ACE, aula 7: preços, orçamentos e cotas</title>
+      <link>https://wagnersilva1.duckdns.org/estudos/gcp-ace-07-precos-faturamento.html</link>
+      <guid isPermaLink="true">https://wagnersilva1.duckdns.org/estudos/gcp-ace-07-precos-faturamento.html</guid>
+      <description>Cobrança por segundo, descontos por uso contínuo, orçamentos e alertas, relatórios e cotas do Google Cloud.</description>
+      <pubDate>Tue, 22 Dec 2026 08:00:00 -0300</pubDate>
+    </item>
+    <item>
       <title>Estudos Google Cloud ACE, aula 6: código aberto e o medo de ficar preso</title>
       <link>https://wagnersilva1.duckdns.org/estudos/gcp-ace-06-codigo-aberto.html</link>
       <guid isPermaLink="true">https://wagnersilva1.duckdns.org/estudos/gcp-ace-06-codigo-aberto.html</guid>
